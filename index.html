@@ -507,7 +507,7 @@ details.day>summary .daysum{margin:0;font:500 12px var(--font);color:#4b5563;lin
           </div>
         </div>
         <div id="windhelp-chart" class="wind-help" hidden></div>
-        <p class="muted" id="evcap" data-i18n="evcap">School-area sensor, 10-minute raw AQI. Overnight hours (10 PM–6 AM PT) are shaded gray. The headline number is the current 1-hour AQI.</p>
+        <p class="muted" id="evcap" data-i18n="evcap">School-area sensor, 10-minute raw AQI (solid line); the dashed green line is the EPA-corrected value for the same readings. Overnight hours (10 PM–6 AM PT) are shaded gray. The headline number is the current 1-hour AQI.</p>
         <p class="muted" id="windleg" hidden data-i18n="windleg">Arrows point where the wind is going; size and color show speed. Light green marks hours when the wind came from the facility direction.</p>
         <div id="aqi-guide" class="block">
           <div id="legchips"></div>
@@ -1698,6 +1698,10 @@ function drawChart(){
   const line=pts.map(p=>`${X(p.t).toFixed(1)},${Y(p.aqi).toFixed(1)}`).join(' ');
   s+=`<polygon points="${X(t0)},${Y(0)} ${line} ${X(t1)},${Y(0)}" fill="url(#${gid})" opacity=".28"/><polyline points="${line}" fill="none" stroke="url(#${gid})" stroke-width="2" stroke-linejoin="round"/>`;
   s+=`<line x1="${pl}" x2="${w-2}" y1="${Y(0)}" y2="${Y(0)}" stroke="#d1d5db"/>`;
+  { // EPA-corrected value for the same 10-minute readings (dashed green); the solid line stays raw AQI
+    const epaPts=pts.filter(p=>p.epa!=null);
+    if(epaPts.length>2) s+=`<polyline class="evepa" points="${epaPts.map(p=>X(p.t).toFixed(1)+','+Y(p.epa).toFixed(1)).join(' ')}" fill="none" stroke="#14532d" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round" opacity=".9"/>`;
+  }
   if(EV.avg!=null){
     s+=`<line x1="${pl}" x2="${w-2}" y1="${Y(EV.avg)}" y2="${Y(EV.avg)}" stroke="#111827" stroke-width="1.1" stroke-dasharray="5 4" opacity=".55"/>`;
     s+=`<text x="${w-4}" y="${Y(EV.avg)-4}" font-size="9.5" fill="#374151" text-anchor="end">avg ${EV.avg}</text>`;

@@ -1,0 +1,24 @@
+# Token-free off-box alarm: if the live page's data.json is more than 3 hours
+# old, open (or keep) a single GitHub issue so the owner is emailed. Close it
+# when a fresh publish arrives. Does not deploy Pages and does not need secrets
+# beyond the default GITHUB_TOKEN.
+name: Stale data check
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check data.json age and sync issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/check_stale_data.py

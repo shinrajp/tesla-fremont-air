@@ -1015,13 +1015,26 @@ function paceText(){const p=(DATA&&DATA.pace)||{}, m=(p.minutes||(DATA&&DATA.int
 function renderBursts(){
   const box=document.getElementById('bursts'); if(!box)return;
   const list=(DATA&&DATA.bursts)||[];
-  if(!list.length){box.innerHTML='<h3>'+tr('shortBursts')+'</h3><p class="empty">'+tr('noBursts')+'</p>';return}
-  const items=list.slice().reverse().map(b=>{
-    const loc=b.localized==='yes'?tr('locBit'):'';
-    const sensor=/1a1a/i.test(b.sensor||'')?tr('schoolSensor'):(b.sensor||tr('schoolSensor'));
-    return '<li>'+esc(tr('shortBurstsItem',{time:b.time_pt||'', sensor, a10:b.aqi_10min??'–', a60:b.aqi_60min??'–', loc}))+'</li>';
-  }).join('');
-  box.innerHTML='<h3>'+tr('shortBursts')+'</h3><ul>'+items+'</ul>';
+  const jumps=(DATA&&DATA.jumps)||[];
+  let html='';
+  if(!list.length){html+='<h3>'+tr('shortBursts')+'</h3><p class="empty">'+tr('noBursts')+'</p>';}
+  else {
+    const items=list.slice().reverse().map(b=>{
+      const loc=b.localized==='yes'?tr('locBit'):'';
+      const sensor=/1a1a/i.test(b.sensor||'')?tr('schoolSensor'):(b.sensor||tr('schoolSensor'));
+      return '<li>'+esc(tr('shortBurstsItem',{time:b.time_pt||'', sensor, a10:b.aqi_10min??'–', a60:b.aqi_60min??'–', loc}))+'</li>';
+    }).join('');
+    html+='<h3>'+tr('shortBursts')+'</h3><ul>'+items+'</ul>';
+  }
+  if(jumps.length){
+    const items=jumps.slice().reverse().map(j=>{
+      const sensor=/1a1a/i.test(j.sensor||'')?tr('schoolSensor'):(j.sensor||tr('schoolSensor'));
+      const epa=(j.epa_30min==null||j.epa_30min==='')?'':(' (EPA-corrected about '+j.epa_30min+')');
+      return '<li>'+esc((j.time_pt||'')+' · '+sensor+' raw 30-min AQI '+(j.aqi_30min??'–')+epa+' vs raw 6-hr AQI '+(j.aqi_6hr??'–'))+'</li>';
+    }).join('');
+    html+='<h3>Sharp jumps (30-min vs 6-hr)</h3><ul>'+items+'</ul>';
+  }
+  box.innerHTML=html;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderNow(){

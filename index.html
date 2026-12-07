@@ -294,6 +294,19 @@ details.sect>summary{font-size:13.5px}
 .ev-legend i{display:inline-block;width:16px;height:0;border-top:2.2px solid #374151;vertical-align:middle;margin-right:5px}
 .ev-legend i.epa{border-top:2px dashed #14532d}
 .ev-legend i.max{height:8px;border:0;background:rgba(17,24,39,.22);width:16px;border-radius:2px;position:relative;top:1px}
+.ev-legend i.cmp{border-top-width:1.6px}
+.ev-legend i.medline{border-top:2px dashed #2563eb}
+.sf-bar{margin:8px 0 10px;padding:8px 10px;border:1px solid var(--bd);border-radius:12px;background:#fff}
+.sf-bar h4{margin:0 0 6px;font:650 12px var(--font);color:#111827}
+.sf-groups,.sf-sensors{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.sf-bar button{min-height:32px;padding:4px 10px;border:1px solid var(--bd);border-radius:999px;background:#fff;font:650 12px var(--font);color:#374151;cursor:pointer}
+.sf-bar button.on,.sf-bar button[aria-pressed="true"]{background:#111827;color:#fff;border-color:#111827}
+.sf-bar button.mixed{background:#f3f4f6;color:#111827;border-style:dashed}
+.sf-bar .sf-note,.sf-bar .sf-hint,.sf-bar .sf-med{margin:4px 0 0;font:500 11.5px/1.4 var(--font);color:#6b7280}
+.sf-bar .sf-med{color:#374151;font-size:12px}
+@media (max-width:639px){
+  .sf-bar button{min-height:28px;padding:3px 8px;font-size:11px}
+}
 
 #windleg{margin:0 0 8px;font-size:12px;line-height:1.4}
 #windleg[hidden]{display:none}
@@ -506,6 +519,7 @@ details.day>summary .daysum{margin:0;font:500 12px var(--font);color:#4b5563;lin
   <div id="sb">
     <div id="panel-now" class="panel on" role="tabpanel" aria-labelledby="tab-now">
       <div id="nowglance" class="nowglance"></div>
+      <div class="sf-bar" id="sf-now"></div>
       <div id="todaycard" class="todaycard"></div>
     </div>
     <div id="panel-chart" class="panel" role="tabpanel" aria-labelledby="tab-chart" hidden>
@@ -527,6 +541,7 @@ details.day>summary .daysum{margin:0;font:500 12px var(--font);color:#4b5563;lin
           <button type="button" data-r="1y" data-i18n="evRange1y">1y</button>
           <button type="button" data-r="all" data-i18n="evRangeAll">All</button>
         </div>
+        <div class="sf-bar" id="sf-chart"></div>
         <p class="muted ev-start" id="evstart" hidden></p>
         <p class="muted" id="windleg" hidden data-i18n="windleg">Arrows point where the wind is going; size and color show speed. Light green marks hours when the wind came from the facility direction.</p>
         <div id="aqi-guide" class="block">
@@ -682,14 +697,245 @@ function applyBaselineQA(){
   });
   if(ev.spikes&&ev.spikes.week) ev.spikes.week.localized=locN;
 }
+
+const SF_KEY='air-sensor-filter';
+const SF={on:null, custom:false};
+const SF_COLORS={A:'#2563eb',B:'#7c3aed',C:'#0f766e',D:'#b45309',E:'#be185d',S1:'#0369a1',S2:'#4338ca',S3:'#a21caf'};
+function sfSame(a,b){
+  const A=[...a].map(Number).sort((x,y)=>x-y);
+  const B=[...b].map(Number).sort((x,y)=>x-y);
+  return A.length===B.length && A.every((v,i)=>v===B[i]);
+}
+function sfGroupOf(s){
+  if(!s) return 'north_east';
+  if(s.group) return s.group;
+  if(isKeySensor(s)) return 'school';
+  if(/South-side sensor/i.test(String(s.name||''))) return 'south';
+  return 'north_east';
+}
+function isSouthSensor(s){ return sfGroupOf(s)==='south'; }
+function sfAllIds(){ return ((DATA&&DATA.sensors)||[]).map(s=>+s.id).filter(Boolean); }
+function sfDefaultOn(){ return ((DATA&&DATA.sensors)||[]).filter(s=>s&&s.id!=null&&inBaseline(s)).map(s=>+s.id); }
+function sfInit(){
+  const all=sfAllIds();
+  const def=sfDefaultOn();
+  if(SF.on){
+    const keep=new Set([...SF.on].filter(id=>all.includes(+id)));
+    if(!SF.custom) def.forEach(id=>keep.add(+id));
+    SF.on=keep;
+    SF.custom=!sfSame(keep, def);
+    return;
+  }
+  let chosen=null;
+  const q=new URLSearchParams(location.search).get('sf');
+  if(q!=null && String(q).trim()!==''){
+    chosen=String(q).split(/[,+\s]+/).map(x=>+x).filter(id=>all.includes(id));
+  } else if(q===''){
+    chosen=[];
+  } else {
+    try{
+      const raw=localStorage.getItem(SF_KEY);
+      if(raw){
+        const arr=JSON.parse(raw);
+        if(Array.isArray(arr)) chosen=arr.map(x=>+x).filter(id=>all.includes(id));
+      }
+    }catch(e){}
+  }
+  if(chosen==null) chosen=def.slice();
+  SF.on=new Set(chosen);
+  SF.custom=!sfSame(chosen, def);
+}
+function sfOn(id){ if(!SF.on) sfInit(); return SF.on.has(+id); }
+function sfPersist(){
+  const def=sfDefaultOn();
+  SF.custom=!sfSame(SF.on||[], def);
+  try{ localStorage.setItem(SF_KEY, JSON.stringify([...SF.on])); }catch(e){}
+  try{
+    const u=new URL(location.href);
+    if(!SF.custom) u.searchParams.delete('sf');
+    else u.searchParams.set('sf', [...SF.on].sort((a,b)=>a-b).join(','));
+    history.replaceState(null,'',u.pathname+u.search+u.hash);
+  }catch(e){}
+}
+function sfSet(id,on){
+  if(!SF.on) sfInit();
+  if(on) SF.on.add(+id); else SF.on.delete(+id);
+  sfPersist();
+  sfApply();
+}
+function sfSetMany(ids,on){
+  if(!SF.on) sfInit();
+  ids.forEach(id=>on?SF.on.add(+id):SF.on.delete(+id));
+  sfPersist();
+  sfApply();
+}
+function sfReset(){
+  SF.on=new Set(sfDefaultOn());
+  SF.custom=false;
+  sfPersist();
+  sfApply();
+}
+function sfSensorsInGroup(g){
+  return ((DATA&&DATA.sensors)||[]).filter(s=>s&&sfGroupOf(s)===g);
+}
+function sfColor(s){
+  const L=cmpLetter(s);
+  return SF_COLORS[L]||'#64748b';
+}
+function sfApplyPattern(){
+  if(!DATA||!DATA.pattern) return;
+  if(!DATA._patternBase) DATA._patternBase=JSON.parse(JSON.stringify(DATA.pattern));
+  const k=(DATA.sensors||[]).find(isKeySensor);
+  const a=k&&k.aqi&&k.aqi['60minute']!=null?k.aqi['60minute']:DATA._patternBase.key_aqi_60;
+  const vals=(DATA.sensors||[]).filter(s=>s&&!isKeySensor(s)&&sfOn(s.id)).map(s=>s.aqi&&s.aqi['60minute']).filter(v=>v!=null);
+  const southVals=(DATA.sensors||[]).filter(s=>s&&isSouthSensor(s)&&sfOn(s.id)).map(s=>s.aqi&&s.aqi['60minute']).filter(v=>v!=null);
+  const med=medianOf(vals);
+  const pat=Object.assign({}, DATA._patternBase);
+  pat.south_median_60=medianOf(southVals);
+  if(a!=null && med!=null){
+    pat.others_median_60=med;
+    pat.key_aqi_60=a;
+    pat.diff=a-med;
+    pat.elevated_others=vals.filter(v=>v>=75).length;
+    if(pat.diff>=LOCALIZED_DIFF && a>=51) pat.kind='localized';
+    else if(a>=75 && pat.elevated_others>=1) pat.kind='area-wide';
+    else pat.kind='similar';
+  } else if(a!=null){
+    pat.kind='unknown';
+    pat.key_aqi_60=a;
+    pat.others_median_60=null;
+    pat.diff=null;
+  }
+  DATA.pattern=pat;
+}
+function sfChipLabel(s){
+  if(isKeySensor(s)) return tr('sfGroupSchool');
+  const L=cmpLetter(s);
+  if(isSouthSensor(s)) return L?tr('southSensorShort',{tag:L}):tr('sfGroupSouth');
+  return L?tr('cmpSensorShort',{letter:L}):('#'+s.id);
+}
+function renderFilterBars(){
+  const hosts=['sf-now','sf-chart'].map(id=>document.getElementById(id)).filter(Boolean);
+  if(!hosts.length||!DATA||!Array.isArray(DATA.sensors)) return;
+  const sensors=DATA.sensors.slice().sort((a,b)=>{
+    const order={school:0,north_east:1,south:2};
+    const ga=order[sfGroupOf(a)]??3, gb=order[sfGroupOf(b)]??3;
+    if(ga!==gb) return ga-gb;
+    const la=cmpLetter(a)||'', lb=cmpLetter(b)||'';
+    if(la&&lb&&la!==lb) return la<lb?-1:1;
+    return (a.km_facility??99)-(b.km_facility??99);
+  });
+  const groups=['school','north_east','south'];
+  const groupLabel={school:'sfGroupSchool',north_east:'sfGroupNE',south:'sfGroupSouth'};
+  const southMissing=!sensors.some(isSouthSensor);
+  const groupBtns=groups.map(g=>{
+    const ids=sfSensorsInGroup(g).map(s=>+s.id);
+    const nOn=ids.filter(id=>sfOn(id)).length;
+    const mixed=ids.length && nOn && nOn<ids.length;
+    const on=ids.length?nOn===ids.length:false;
+    const disabled=g==='south'&&!ids.length;
+    return `<button type="button" data-sf-group="${g}" aria-pressed="${on&&!disabled}" class="${on?'on':(mixed?'mixed':'')}" ${disabled?'disabled':''}>${esc(tr(groupLabel[g]))}</button>`;
+  }).join('');
+  const sensorBtns=sensors.map(s=>{
+    const on=sfOn(s.id);
+    return `<button type="button" data-sf-id="${s.id}" aria-pressed="${on}" class="${on?'on':''}">${esc(sfChipLabel(s))}</button>`;
+  }).join('');
+  const pat=DATA.pattern||{};
+  const med=pat.others_median_60;
+  const medLine=med==null?tr('sfMedianNone'):tr('sfMedianSelected',{n:Math.round(med)});
+  const southMed=pat.south_median_60;
+  const southLine=(!southMissing && southMed!=null)?'<div class="sf-med">'+esc(tr('sfMedianSouth',{n:Math.round(southMed)}))+'</div>':'';
+  const note=southMissing?`<p class="sf-note">${esc(tr('sfNoteSouthEmpty'))}</p>`:'';
+  const html=`<h4>${esc(tr('sfTitle'))}</h4>
+    <div class="sf-groups" role="group" aria-label="${esc(tr('sfAria'))}">${groupBtns}
+      <button type="button" data-sf-act="all">${esc(tr('sfAll'))}</button>
+      <button type="button" data-sf-act="none">${esc(tr('sfNone'))}</button>
+      <button type="button" data-sf-act="reset">${esc(tr('sfReset'))}</button>
+    </div>
+    <div class="sf-sensors">${sensorBtns}</div>
+    <div class="sf-med">${esc(medLine)}</div>${southLine}
+    <p class="sf-hint">${esc(tr('sfHint'))}</p>${note}`;
+  hosts.forEach(el=>{
+    el.innerHTML=html;
+    el.querySelectorAll('[data-sf-id]').forEach(b=>b.addEventListener('click',()=>sfSet(+b.getAttribute('data-sf-id'), !sfOn(+b.getAttribute('data-sf-id')))));
+    el.querySelectorAll('[data-sf-group]').forEach(b=>b.addEventListener('click',()=>{
+      const ids=sfSensorsInGroup(b.getAttribute('data-sf-group')).map(s=>+s.id);
+      if(!ids.length) return;
+      const allOn=ids.every(id=>sfOn(id));
+      sfSetMany(ids, !allOn);
+    }));
+    el.querySelectorAll('[data-sf-act]').forEach(b=>b.addEventListener('click',()=>{
+      const act=b.getAttribute('data-sf-act');
+      if(act==='all') sfSetMany(sfAllIds(), true);
+      else if(act==='none'){ SF.on=new Set(); sfPersist(); sfApply(); }
+      else if(act==='reset') sfReset();
+    }));
+  });
+}
+function sfApply(){
+  sfApplyPattern();
+  renderFilterBars();
+  if(typeof render==='function' && DATA) render();
+}
+function sfSeriesPoints(id, mode, t0, t1){
+  const raw=(HIST&&HIST.series&&HIST.series[String(id)])||[];
+  let pts=raw.map(r=>({t:r[0],aqi:r[1]}));
+  if(mode==='hourly'){
+    const by={};
+    pts.forEach(p=>{ const h=evHourStart(p.t); (by[h]||(by[h]=[])).push(p.aqi); });
+    pts=Object.keys(by).map(k=>{ const a=by[k]; return {t:+k, aqi:Math.round(a.reduce((s,x)=>s+x,0)/a.length)}; }).sort((a,c)=>a.t-c.t);
+  } else if(mode==='daily'){
+    const by={};
+    pts.forEach(p=>{
+      const d=ptDateISO(p.t);
+      const b=by[d]||(by[d]={raw:[],t:p.t});
+      if(p.aqi!=null) b.raw.push(p.aqi);
+      if(p.t<b.t) b.t=p.t;
+    });
+    pts=Object.keys(by).map(d=>{ const b=by[d]; if(!b.raw.length) return null; return {t:b.t, aqi:Math.round(b.raw.reduce((s,x)=>s+x,0)/b.raw.length)}; }).filter(Boolean).sort((a,c)=>a.t-c.t);
+  }
+  return pts.filter(p=>p.t>=t0-1800 && p.t<=t1+1800 && p.aqi!=null);
+}
+function sfMedianSeries(mode, t0, t1){
+  const ids=((DATA&&DATA.sensors)||[]).filter(s=>s&&!isKeySensor(s)&&sfOn(s.id)).map(s=>s.id);
+  if(!ids.length) return [];
+  const series=ids.map(id=>sfSeriesPoints(id, mode, t0, t1));
+  const ts=[...new Set(series.flatMap(s=>s.map(p=>p.t)))].sort((a,b)=>a-b);
+  const tol=mode==='10min'?15*60:mode==='hourly'?50*60:16*3600;
+  const out=[];
+  ts.forEach(t=>{
+    const vals=[];
+    series.forEach(s=>{
+      let best=null, bd=1e15;
+      for(const p of s){ const d=Math.abs(p.t-t); if(d<bd){bd=d;best=p;} }
+      if(best&&bd<=tol) vals.push(best.aqi);
+    });
+    const m=medianOf(vals);
+    if(m!=null) out.push({t,aqi:Math.round(m)});
+  });
+  return out;
+}
+function sfMedianAt(t, mode){
+  if(t==null) return null;
+  mode=mode||(typeof EV!=='undefined'&&EV.mode)||'hourly';
+  const pts=sfMedianSeries(mode, t-2*86400, t+2*86400);
+  if(!pts.length) return null;
+  let best=null, bd=1e15;
+  for(const p of pts){ const d=Math.abs(p.t-t); if(d<bd){bd=d;best=p;} }
+  const tol=mode==='10min'?20*60:mode==='hourly'?90*60:18*3600;
+  return (best&&bd<=tol)?best.aqi:null;
+}
 function cmpLetter(s){
-  const m=String((s&&s.name)||'').match(/Comparison sensor\s+([A-Z])/i);
+  if(s&&s.letter) return String(s.letter);
+  const m=String((s&&s.name)||'').match(/(?:Comparison sensor|South-side sensor)\s+([A-Z]\d*)/i);
   return m?m[1].toUpperCase():'';
 }
 function displayName(s){
   if(!s || isKeySensor(s)) return tr('schoolSensorId',{id:(s&&s.id)||KEY});
   const letter=cmpLetter(s);
   const dir=compassLabel(s.bearing_compass||'');
+  if(isSouthSensor(s) && letter && s.km_facility!=null) return tr('southSensor',{tag:letter, km:s.km_facility, dir, id:s.id});
+  if(isSouthSensor(s) && letter) return tr('southSensorShort',{tag:letter})+' (#'+s.id+')';
   if(letter && s.km_facility!=null) return tr('cmpSensor',{letter, km:s.km_facility, dir, id:s.id});
   if(letter) return tr('cmpSensorShort',{letter})+' (#'+s.id+')';
   const n=s.public_label||s.name||('#'+s.id);
@@ -1387,6 +1633,10 @@ function render(){
     const icon=L.divIcon({className:'',iconSize:[z,z],iconAnchor:[z/2,z/2],popupAnchor:[0,-z/2],
       html:`<div class="m${s.key?' key':''}${a==null?' na':''}${qaOf(s)?(' qa-'+(qaOf(s).status==='excluded'?'x':'c')):''}" style="background:${col(a)};color:${ink(a)}">${a??'–'}</div>`});
     let m=markers[s.id];
+    if(typeof sfOn==='function' && !sfOn(s.id)){
+      if(m && map.hasLayer(m)) map.removeLayer(m);
+      return;
+    }
     if(!m){m=markers[s.id]=L.marker([s.lat,s.lon],{icon,zIndexOffset:s.key?1000:0,riseOnHover:true}).addTo(map);
       m.bindPopup('',{className:'card',maxWidth:300,minWidth:300,autoPanPaddingTopLeft:[20,150],autoPanPaddingBottomRight:[20,90],offset:[0,-2]});
       m.on('mouseover',()=>{if(MOB())return;clearTimeout(hoverT);if(!m.isPopupOpen())m.openPopup()});
@@ -1394,7 +1644,10 @@ function render(){
       m.on('click',()=>{if(MOB()){m.closePopup();show(s.id)}else{m._pinned=true;m.openPopup()}});
       m.on('popupopen',e=>{openId=s.id;const el=e.popup.getElement();if(!el)return;el.onmouseenter=()=>clearTimeout(hoverT);el.onmouseleave=()=>{if(!m._pinned)hoverT=setTimeout(()=>m.closePopup(),350)}});
       m.on('popupclose',()=>{m._pinned=false;if(openId===s.id)openId=null});
-    }else m.setIcon(icon);
+    }else {
+      m.setIcon(icon);
+      if(!map.hasLayer(m)) m.addTo(map);
+    }
     m.setPopupContent(card(s));
   });
   if(dockId)show(dockId);
@@ -1410,6 +1663,7 @@ function render(){
   drawCoverage();
   syncCoverageUI();
   renderSensorNote();
+  if(typeof renderFilterBars==='function') renderFilterBars();
   scheduleDrawChart();
 }
 let EV={pts:[],t0:0,t1:0,X:null,Y:null,ymax:100,w:0,h:0,pl:26,pt:8,pb:16,avg:null,active:null,lock:false,pending:null,spikes:[],range:'7d',custom:null,mode:'hourly',dataStart:null};
@@ -1588,7 +1842,14 @@ function updateChartCopy(view){
   const legend=document.getElementById('evlegend');
   if(legend){
     const maxBit=view.mode==='daily'?`<span><i class="max"></i>${tr('dailyMaxLabel')}</span>`:'';
-    legend.innerHTML=`<span><i></i>${tr('rawAqiLabel')}</span><span><i class="epa"></i>${tr('epaCorrLabel')}</span>${maxBit}`;
+    let extra='';
+    const cmps=((DATA&&DATA.sensors)||[]).filter(s=>s&&!isKeySensor(s)&&(typeof sfOn!=='function'||sfOn(s.id)));
+    cmps.forEach(s=>{
+      const L=cmpLetter(s)||s.id;
+      extra+=`<span><i class="cmp" style="border-color:${sfColor(s)}"></i>${esc(tr('cmpLine',{letter:L}))}</span>`;
+    });
+    if(cmps.length) extra+=`<span><i class="medline"></i>${esc(tr('medianLine'))}</span>`;
+    legend.innerHTML=`<span><i></i>${tr('rawAqiLabel')}</span><span><i class="epa"></i>${tr('epaCorrLabel')}</span>${maxBit}${extra}`;
   }
 }
 function evXTicks(t0,t1,w,mode){
@@ -1668,7 +1929,9 @@ function tipHTML(p,compact){
   const ks=keySensor();
   const src=paLink(ks.id, displayName(ks));
   const epa=p.epa==null?'':' · '+tr('epaLine',{n:p.epa});
-  const med=p.median==null?'':tr('othersMedian',{n:p.median});
+  const liveMed=(typeof sfMedianAt==='function')?sfMedianAt(p.t, EV&&EV.mode):null;
+  const medVal=liveMed!=null?liveMed:p.median;
+  const med=medVal==null?'':tr('othersMedian',{n:medVal});
   let windBits='', windBlock='';
   if(SHOW_WIND){
     if(p.mph!=null){
@@ -1975,6 +2238,8 @@ function drawChart(){
   if(w<40||h<40){scheduleDrawChart();return}
   const ev=HIST&&HIST.evidence;
   const nodata=document.getElementById('evnodata');
+  const cmpSeries=((DATA&&DATA.sensors)||[]).filter(s=>s&&!isKeySensor(s)&&typeof sfOn==='function'&&sfOn(s.id)).map(s=>({s, pts:sfSeriesPoints(s.id, view.mode, view.t0, view.t1)}));
+  const medLine=(typeof sfMedianSeries==='function')?sfMedianSeries(view.mode, view.t0, view.t1):[];
   updateChartCopy(view);
   if(!pts||pts.length<1){
     svg.innerHTML='';
@@ -1986,7 +2251,9 @@ function drawChart(){
   }
   if(nodata) nodata.hidden=true;
   const t0=view.t0, t1=view.t1;
-  const mx=Math.max(100,...pts.map(p=>Math.max(p.aqi||0, p.max||0)));
+  const mx=Math.max(100,...pts.map(p=>Math.max(p.aqi||0, p.max||0)),
+    ...cmpSeries.flatMap(c=>c.pts.map(p=>p.aqi||0)),
+    ...medLine.map(p=>p.aqi||0));
   const ymax=Math.ceil(mx/50)*50;
   const pl=26,pb=28,pt=10,pr=12; // pr keeps the 20px highlight dot on the latest reading inside the chart
   const X=t=>pl+(t-t0)/(t1-t0)*(w-pl-pr);
@@ -2029,6 +2296,15 @@ function drawChart(){
       const bw=Math.max(2, Math.min(10, (w-pl-12)/Math.max(8,pts.length)*0.7));
       if(y2>y1) s+=`<rect x="${(x-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${(y2-y1).toFixed(1)}" fill="${col(p.max)}" opacity=".35" rx="1"/>`;
     }
+  }
+  for(const c of cmpSeries){
+    if(!c.pts||c.pts.length<2) continue;
+    const ptsC=c.pts.map(p=>`${X(p.t).toFixed(1)},${Y(p.aqi).toFixed(1)}`).join(' ');
+    s+=`<polyline class="evcmp" data-id="${c.s.id}" points="${ptsC}" fill="none" stroke="${sfColor(c.s)}" stroke-width="1.4" stroke-linejoin="round" opacity=".75"/>`;
+  }
+  if(medLine.length>1){
+    const ptsM=medLine.map(p=>`${X(p.t).toFixed(1)},${Y(p.aqi).toFixed(1)}`).join(' ');
+    s+=`<polyline class="evmed" points="${ptsM}" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="5 4" stroke-linejoin="round" opacity=".85"/>`;
   }
   const line=pts.map(p=>`${X(p.t).toFixed(1)},${Y(p.aqi).toFixed(1)}`).join(' ');
   s+=`<polygon points="${X(t0)},${Y(0)} ${line} ${X(t1)},${Y(0)}" fill="url(#${gid})" opacity=".28"/><polyline points="${line}" fill="none" stroke="url(#${gid})" stroke-width="2" stroke-linejoin="round"/>`;
@@ -2689,6 +2965,7 @@ async function load(first){
     DATA=d;if(h)HIST=h; if(hh)HIST_H=hh; if(hd)HIST_D=hd;
     HIST_LONG_P=Promise.resolve(true);
     try{applyBaselineQA()}catch(e){console.warn('baseline QA',e)}
+    try{sfInit(); sfApplyPattern()}catch(e){console.warn('sensor filter',e)}
   }catch(e){document.getElementById('upd').textContent='Could not load data, retrying…';return}
   render();peakText();
   if(first){

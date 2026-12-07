@@ -283,6 +283,18 @@ details.sect>summary{font-size:13.5px}
 .evhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;flex-wrap:wrap}
 .wind-tools{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;justify-content:flex-end}
 .evhead h3{margin:0}
+
+.ev-ranges{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.ev-ranges button{min-height:32px;padding:4px 10px;border:1px solid var(--bd);border-radius:999px;background:#fff;font:650 12px var(--font);color:#374151;cursor:pointer}
+.ev-ranges button.on{background:#111827;color:#fff;border-color:#111827}
+.ev-start{margin:0 0 8px;font:500 12px/1.4 var(--font);color:#6b7280}
+.ev-nodata{position:absolute;inset:8px 8px 28px 26px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font:500 13px/1.45 var(--font);color:#6b7280;pointer-events:none}
+.ev-nodata[hidden]{display:none!important}
+.ev-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 2px 0;font:500 11px/1.3 var(--font);color:#4b5563}
+.ev-legend i{display:inline-block;width:16px;height:0;border-top:2.2px solid #374151;vertical-align:middle;margin-right:5px}
+.ev-legend i.epa{border-top:2px dashed #14532d}
+.ev-legend i.max{height:8px;border:0;background:rgba(17,24,39,.22);width:16px;border-radius:2px;position:relative;top:1px}
+
 #windleg{margin:0 0 8px;font-size:12px;line-height:1.4}
 #windleg[hidden]{display:none}
 #tog-wind, #map-wind{min-height:32px}
@@ -500,25 +512,35 @@ details.day>summary .daysum{margin:0;font:500 12px var(--font);color:#4b5563;lin
       <div id="nowbox" class="block" style="border-top:0;margin-top:0;padding-top:4px"></div>
       <div class="block" id="evblock">
         <div class="evhead">
-          <h3 data-i18n="last7">Last 7 days</h3>
+          <h3 id="evtitle">Last 7 days</h3>
           <div class="wind-tools">
             <button type="button" class="chip" id="tog-wind" aria-pressed="false" data-i18n="showWind">Show wind</button>
             <button type="button" class="wind-help-btn" id="windhelp-chart-btn" aria-expanded="false" aria-controls="windhelp-chart" data-i18n="howToRead">(?) How to read</button>
           </div>
         </div>
         <div id="windhelp-chart" class="wind-help" hidden></div>
-        <p class="muted" id="evcap" data-i18n="evcap">School-area sensor, 10-minute raw AQI (solid line); the dashed green line is the EPA-corrected value for the same readings. Overnight hours (10 PM–6 AM PT) are shaded gray. The headline number is the current 1-hour AQI.</p>
+        <p class="muted" id="evcap">School-area sensor, hourly average Raw AQI (solid line); the dashed green line is the EPA-corrected hourly average, where it exists. Overnight hours (10 PM–6 AM PT) are shaded gray. The headline number is the current 1-hour AQI.</p>
+        <div class="ev-ranges" id="ev-ranges" role="group" data-i18n-aria="evRangeAria" aria-label="Chart time range">
+          <button type="button" data-r="24h" data-i18n="evRange24h">24h</button>
+          <button type="button" data-r="7d" class="on" data-i18n="evRange7d">7d</button>
+          <button type="button" data-r="30d" data-i18n="evRange30d">30d</button>
+          <button type="button" data-r="1y" data-i18n="evRange1y">1y</button>
+          <button type="button" data-r="all" data-i18n="evRangeAll">All</button>
+        </div>
+        <p class="muted ev-start" id="evstart" hidden></p>
         <p class="muted" id="windleg" hidden data-i18n="windleg">Arrows point where the wind is going; size and color show speed. Light green marks hours when the wind came from the facility direction.</p>
         <div id="aqi-guide" class="block">
           <div id="legchips"></div>
           <p id="kidmsg" data-i18n="aqiScaleNote">AQI colors follow the U.S. EPA scale. Advice is for children, in plain language.</p>
         </div>
-        <div id="evchart" role="img" data-i18n-aria="chartAria" aria-label="Seven-day school-area AQI chart">
+        <div id="evchart" role="img" data-i18n-aria="chartAria" aria-label="School-area AQI chart">
           <svg id="evsvg"></svg>
           <div id="evhair" hidden></div>
           <div id="evfollow" hidden><span id="evdotlab" hidden></span></div>
           <div id="evtip" class="evtip" hidden></div>
+          <div id="evnodata" class="ev-nodata" hidden></div>
         </div>
+        <div class="ev-legend" id="evlegend"></div>
         <p class="muted" id="evnote" data-i18n="evnote">The in-chart tip’s “possible factors” are automated hints, not a finding that the facility or any other source caused a reading. Drag horizontally to move the dot; swipe vertically to scroll.</p>
       </div>
       <details id="lt-wrap" class="lt-wrap">
@@ -853,6 +875,7 @@ function refreshI18n(){
   if(ser) ser.innerHTML='';
   if(typeof fillWindHelp==='function') fillWindHelp();
   if(DATA) { if(typeof render==='function') render(); if(typeof peakText==='function') peakText(); }
+  if(typeof updateChartCopy==='function') updateChartCopy();
   if(typeof scheduleDrawChart==='function') scheduleDrawChart();
   if(window.refreshLongterm) window.refreshLongterm();
   initHeaderCompact();
@@ -1389,7 +1412,7 @@ function render(){
   renderSensorNote();
   scheduleDrawChart();
 }
-let EV={pts:[],t0:0,t1:0,X:null,Y:null,ymax:100,w:0,h:0,pl:26,pt:8,pb:16,avg:null,active:null,lock:false,pending:null,spikes:[]};
+let EV={pts:[],t0:0,t1:0,X:null,Y:null,ymax:100,w:0,h:0,pl:26,pt:8,pb:16,avg:null,active:null,lock:false,pending:null,spikes:[],range:'7d',custom:null,mode:'hourly',dataStart:null};
 if(P.get('tip')&&+P.get('tip')){EV.pending=+P.get('tip');EV.active=+P.get('tip');EV.lock=true;}
 function evPoints(){
   if(HIST&&HIST.evidence&&HIST.evidence.points&&HIST.evidence.points.length) return HIST.evidence.points;
@@ -1401,6 +1424,234 @@ function evSpikes(){
   if(ev&&ev.spikes&&ev.spikes.days) return ev.spikes;
   return {days:[],definition:(document.getElementById('spikedef')||{}).textContent};
 }
+
+const EV_RANGES=['24h','7d','30d','1y','all'];
+if(EV_RANGES.indexOf((P.get('range')||'').toLowerCase())>=0) EV.range=P.get('range').toLowerCase();
+let HIST_H=null, HIST_D=null, HIST_LONG_P=null;
+
+function evLoadLong(){
+  if(HIST_LONG_P) return HIST_LONG_P;
+  const q='?t='+Math.floor(Date.now()/600000);
+  HIST_LONG_P=Promise.all([
+    fetch('history_hourly.json'+q).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('history_daily.json'+q).then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(([h,d])=>{ HIST_H=h; HIST_D=d; return true; });
+  return HIST_LONG_P;
+}
+
+function evHourStart(t){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t*1000));
+  const min=+(parts.find(p=>p.type==='minute')||{}).value||0;
+  const sec=+(parts.find(p=>p.type==='second')||{}).value||0;
+  return t-min*60-sec;
+}
+function evNow(){ return Math.floor(Date.now()/1000); }
+function evDataStart(){
+  let t=null;
+  const bump=x=>{ if(x!=null && (t==null||x<t)) t=x; };
+  const pts=evPoints();
+  if(pts.length) bump(pts[0].t);
+  if(HIST_H&&HIST_H.points&&HIST_H.points.length) bump(HIST_H.points[0][0]);
+  if(HIST_D&&HIST_D.points&&HIST_D.points.length) bump(HIST_D.points[0][0]);
+  EV.dataStart=t;
+  return t;
+}
+function evHourlyPoints(){
+  const by={};
+  const add=(t,aqi,epa)=>{
+    if(t==null||aqi==null) return;
+    t=evHourStart(t);
+    const rec=by[t];
+    if(!rec) by[t]={t,aqi,epa:(epa==null?null:epa),kind:'hourly'};
+    else{
+      rec.aqi=aqi;
+      if(rec.epa==null && epa!=null) rec.epa=epa;
+    }
+  };
+  if(HIST_H&&Array.isArray(HIST_H.points)){
+    for(const row of HIST_H.points) add(row[0], row[1], row[2]);
+  }
+  const buckets={};
+  for(const p of evPoints()){
+    const h=evHourStart(p.t);
+    const b=buckets[h]||(buckets[h]={raw:[],epa:[]});
+    if(p.aqi!=null) b.raw.push(p.aqi);
+    if(p.epa!=null) b.epa.push(p.epa);
+  }
+  for(const k of Object.keys(buckets)){
+    const b=buckets[k];
+    const raw=Math.round(b.raw.reduce((s,x)=>s+x,0)/b.raw.length);
+    const epa=b.epa.length?Math.round(b.epa.reduce((s,x)=>s+x,0)/b.epa.length):null;
+    add(+k, raw, epa);
+  }
+  return Object.keys(by).map(k=>by[k]).sort((a,c)=>a.t-c.t);
+}
+function evDailyPoints(){
+  const by={};
+  if(HIST_D&&Array.isArray(HIST_D.points)){
+    for(const row of HIST_D.points){
+      const t=row[0], date=row[5];
+      by[date||t]={t,aqi:row[1],epa:row[2],max:row[3],max_epa:row[4],kind:'daily',date:date};
+    }
+  }
+  const buckets={};
+  const addFine=(iso,aqi,epa,t)=>{
+    const b=buckets[iso]||(buckets[iso]={raw:[],epa:[],t:t});
+    if(t!=null && (b.t==null||t<b.t)) b.t=t;
+    if(aqi!=null) b.raw.push(aqi);
+    if(epa!=null) b.epa.push(epa);
+  };
+  for(const p of evPoints()) addFine(ptDateISO(p.t), p.aqi, p.epa, p.t);
+  for(const p of evHourlyPoints()) addFine(ptDateISO(p.t), p.aqi, p.epa, p.t);
+  for(const iso of Object.keys(buckets)){
+    const b=buckets[iso];
+    if(!b.raw.length) continue;
+    const rawMean=Math.round(b.raw.reduce((s,x)=>s+x,0)/b.raw.length);
+    const rawMax=Math.max.apply(null,b.raw);
+    const epaMean=b.epa.length?Math.round(b.epa.reduce((s,x)=>s+x,0)/b.epa.length):null;
+    const epaMax=b.epa.length?Math.max.apply(null,b.epa):null;
+    const rec=by[iso];
+    if(!rec){
+      by[iso]={t:b.t,aqi:rawMean,epa:epaMean,max:rawMax,max_epa:epaMax,kind:'daily',date:iso};
+    }else{
+      rec.max=(rec.max==null)?rawMax:Math.max(rec.max, rawMax);
+      if(rec.max_epa==null) rec.max_epa=epaMax;
+      else if(epaMax!=null) rec.max_epa=Math.max(rec.max_epa, epaMax);
+      // Keep published daily mean when present; fill a trailing day the file does not yet have.
+    }
+  }
+  return Object.keys(by).map(k=>by[k]).sort((a,c)=>a.t-c.t);
+}
+function evWindowForRange(range){
+  const now=evNow();
+  const start=evDataStart();
+  let t1=now, t0;
+  if(range==='24h') t0=t1-86400;
+  else if(range==='7d') t0=t1-7*86400;
+  else if(range==='30d') t0=t1-30*86400;
+  else if(range==='1y') t0=t1-365*86400;
+  else t0=start!=null?start:t1-365*86400;
+  return [t0,t1];
+}
+function evModeForSpan(span){
+  if(span<=36*3600) return '10min';
+  if(span<=40*86400) return 'hourly';
+  return 'daily';
+}
+function evChartView(){
+  let t0,t1;
+  if(EV.custom){ t0=EV.custom.t0; t1=EV.custom.t1; }
+  else { [t0,t1]=evWindowForRange(EV.range); }
+  const start=evDataStart();
+  const clipped=start!=null && t0<start;
+  if(clipped) t0=start;
+  if(t1<=t0) t1=t0+3600;
+  const mode=evModeForSpan(t1-t0);
+  EV.mode=mode;
+  let src;
+  if(mode==='10min') src=evPoints().map(p=>Object.assign({},p,{kind:'10min'}));
+  else if(mode==='hourly') src=evHourlyPoints();
+  else src=evDailyPoints();
+  const pts=src.filter(p=>p.t>=t0-1800 && p.t<=t1+1800);
+  return {t0,t1,mode,pts,clipped,start,range:EV.range,custom:!!EV.custom};
+}
+function evFmtDate(t){
+  try{
+    return new Intl.DateTimeFormat(locName(),{timeZone:'America/Los_Angeles',year:'numeric',month:'short',day:'numeric'}).format(new Date(t*1000));
+  }catch(e){ return ptDateISO(t); }
+}
+function updateChartCopy(view){
+  view=view||{range:EV.range,custom:!!EV.custom,mode:EV.mode,clipped:false,start:evDataStart(),pts:[]};
+  const title=document.getElementById('evtitle');
+  if(title) title.textContent=tr(view.custom?'evTitleCustom':('evTitle'+(view.range==='24h'?'24h':view.range==='7d'?'7d':view.range==='30d'?'30d':view.range==='1y'?'1y':'All')));
+  const capKey=view.custom?(view.mode==='daily'?'evcap1y':view.mode==='hourly'?'evcap30d':'evcap24h'):(view.range==='24h'?'evcap24h':view.range==='7d'?'evcap7d':view.range==='30d'?'evcap30d':view.range==='1y'?'evcap1y':'evcapAll');
+  const cap=document.getElementById('evcap');
+  if(cap) cap.textContent=tr(capKey);
+  const startEl=document.getElementById('evstart');
+  if(startEl){
+    if(view.start && (view.clipped || view.range==='1y' || view.range==='all' || view.custom)){
+      startEl.hidden=false;
+      startEl.textContent=tr('evDataStarts',{date:evFmtDate(view.start)});
+    }else{
+      startEl.hidden=true;
+      startEl.textContent='';
+    }
+  }
+  const chart=document.getElementById('evchart');
+  if(chart) chart.setAttribute('aria-label', tr('chartAria')+' · '+tr(view.custom?'evTitleCustom':('evTitle'+(view.range==='24h'?'24h':view.range==='7d'?'7d':view.range==='30d'?'30d':view.range==='1y'?'1y':'All'))));
+  const ranges=document.getElementById('ev-ranges');
+  if(ranges){
+    ranges.querySelectorAll('button[data-r]').forEach(b=>{
+      b.classList.toggle('on', !view.custom && b.dataset.r===view.range);
+    });
+  }
+  const legend=document.getElementById('evlegend');
+  if(legend){
+    const maxBit=view.mode==='daily'?`<span><i class="max"></i>${tr('dailyMaxLabel')}</span>`:'';
+    legend.innerHTML=`<span><i></i>${tr('rawAqiLabel')}</span><span><i class="epa"></i>${tr('epaCorrLabel')}</span>${maxBit}`;
+  }
+}
+function evXTicks(t0,t1,w,mode){
+  const span=t1-t0;
+  const ticks=[];
+  const hourStep=(mode==='10min'||span<=36*3600)?(span<=12*3600?1:3):null;
+  if(hourStep!=null){
+    for(let t=Math.floor(t0/3600)*3600;t<=t1;t+=3600){
+      const p=ptParts(t);
+      if(p.hour%hourStep===0) ticks.push({t,label:fmtClock(t)});
+    }
+  }else if(mode==='hourly'||span<=45*86400){
+    const midnights=[];
+    for(let t=Math.floor(t0/3600)*3600;t<=t1;t+=3600){
+      const p=ptParts(t);
+      if(p.hour===0) midnights.push(t);
+    }
+    const skip=w<520 && midnights.length>8?2:(midnights.length>16?Math.ceil(midnights.length/8):1);
+    midnights.forEach((t,i)=>{
+      if(i%skip) return;
+      const p=ptParts(t);
+      const label=(span>14*86400)?(p.month+' '+p.day):(p.weekday+' '+p.day);
+      ticks.push({t,label});
+    });
+  }else{
+    for(let t=Math.floor(t0/3600)*3600;t<=t1;t+=3600){
+      const p=ptParts(t);
+      if(p.hour===0 && +p.day===1) ticks.push({t,label:p.month});
+    }
+    if(!ticks.length || ticks[0].t-t0>3*86400){
+      const p=ptParts(t0);
+      ticks.unshift({t:t0,label:p.month});
+    }
+  }
+  return ticks;
+}
+function evSetWindow(t0,t1){
+  const start=evDataStart();
+  const now=evNow()+3600;
+  const minSpan=3*3600;
+  if(start!=null) t0=Math.max(t0,start);
+  t1=Math.min(t1, now);
+  if(t1-t0<minSpan){
+    const mid=(t0+t1)/2;
+    t0=mid-minSpan/2; t1=mid+minSpan/2;
+    if(start!=null && t0<start){ t0=start; t1=start+minSpan; }
+  }
+  EV.custom={t0,t1};
+  scheduleDrawChart();
+}
+function bindChartRanges(){
+  const el=document.getElementById('ev-ranges');
+  if(!el||el._bound) return;
+  el._bound=true;
+  el.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-r]'); if(!b)return;
+    EV.range=b.dataset.r; EV.custom=null;
+    const go=()=>scheduleDrawChart();
+    if((b.dataset.r==='30d'||b.dataset.r==='1y'||b.dataset.r==='all') && HIST_H==null) evLoadLong().then(go);
+    else go();
+  });
+}
+
 function nearestT(t){const pts=EV.pts;if(!pts.length)return -1;let best=0,bd=1e15;for(let i=0;i<pts.length;i++){const d=Math.abs(pts[i].t-t);if(d<bd){bd=d;best=i}}return best}
 function nearestX(x){const pts=EV.pts;if(!pts.length||!EV.X)return -1;let best=0,bd=1e15;for(let i=0;i<pts.length;i++){const d=Math.abs(EV.X(pts[i].t)-x);if(d<bd){bd=d;best=i}}return best}
 function keySensor(){
@@ -1430,7 +1681,13 @@ function tipHTML(p,compact){
     windBits=[med,wind].filter(Boolean).join(' · ');
   }
   const fac=factorText(p);
-  const rawLine=rawEpaText(p.aqi, p.epa);
+  let rawLine=rawEpaText(p.aqi, p.epa);
+  if(p.kind==='hourly') rawLine=(tr('hourlyAvgLabel')+': ')+(rawLine||((tr('rawAqiLabel')+' '+p.aqi)));
+  if(p.kind==='daily'){
+    rawLine=(tr('dailyAvgLabel')+': ')+(rawLine||((tr('rawAqiLabel')+' '+p.aqi)));
+    if(p.max!=null) rawLine+=' · '+tr('dailyMaxLabel')+' '+p.max;
+  }
+
   if(compact){
     const mid=SHOW_WIND?(`${med?`<div>${med}</div>`:''}${windBlock}`):(windBits?`<div>${windBits}</div>`:'');
     return `<div class="when">${fmtFull(p.t)}</div><div class="src">${src}</div><div>${esc(rawLine||('AQI '+p.aqi))}</div>${mid}${fac?`<div>${esc(fac)}</div>`:''}`;
@@ -1519,8 +1776,8 @@ function placeFollow(p, opts){
       const a60=ks&&ks.aqi?ks.aqi['60minute']:null;
       const e60=ks&&ks.aqi_epa?ks.aqi_epa['60minute']:null;
       const head=a60!=null?(rawEpaText(a60,e60)||String(a60)):String(p.aqi);
-      const bits=[tr('nowPark',{aqi:head})];
-      if(p.aqi!=null) bits.push(tr('last10At',{n:p.aqi, time:fmtShort(p.t)}));
+      const bits=[tr('nowPark',{aqi:head, time:fmtShort(evNow())})];
+      if((p.kind||EV.mode)==='10min' && p.aqi!=null) bits.push(tr('last10At',{n:p.aqi, time:fmtShort(p.t)}));
       lab.textContent=bits.join(' · ');
       lab.classList.toggle('left', px>bw*0.62);
     } else {
@@ -1605,6 +1862,7 @@ function bindChart(){
     showTip(nearestX(x),false);
   };
   el.addEventListener('pointerdown',e=>{
+    if(e.shiftKey) return;
     EV._sx=e.clientX; EV._sy=e.clientY; EV._mode='pending'; EV._pid=e.pointerId;
     if(e.pointerType==='mouse'){EV._mode='drag';EV.lock=false;pos(e)}
   });
@@ -1632,7 +1890,60 @@ function bindChart(){
   el.addEventListener('pointerup',end);
   el.addEventListener('pointercancel',e=>{end(e); if(!EV.lock) parkLatest()});
   el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!EV.lock) parkLatest()});
+  el.addEventListener('wheel',e=>{
+    if(!EV.X||!EV.t1) return;
+    e.preventDefault();
+    const rec=el.getBoundingClientRect();
+    const x=(e.clientX-rec.left)*(EV.w/rec.width);
+    const frac=Math.max(0,Math.min(1,(x-(EV.pl||26))/Math.max(1,EV.w-(EV.pl||26)-12)));
+    const span=EV.t1-EV.t0;
+    const factor=e.deltaY>0?1.25:0.8;
+    evSetWindow(EV.t0+(1-factor)*frac*span, EV.t1-(1-factor)*(1-frac)*span);
+  },{passive:false});
+  el.addEventListener('pointerdown',e=>{
+    if(e.shiftKey && e.pointerType==='mouse'){
+      EV._mode='pan'; EV._panX=e.clientX; EV._panT0=EV.t0; EV._panT1=EV.t1;
+      try{el.setPointerCapture(e.pointerId)}catch(x){}
+      e.preventDefault();
+    }
+  },true);
+  el.addEventListener('pointermove',e=>{
+    if(EV._mode==='pan' && EV._panT1){
+      const rec=el.getBoundingClientRect();
+      const dx=e.clientX-EV._panX;
+      const span=EV._panT1-EV._panT0;
+      const dt= rec.width? -dx/rec.width*span:0;
+      evSetWindow(EV._panT0+dt, EV._panT1+dt);
+      e.preventDefault();
+    }
+  },{passive:false});
+  el.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){
+      EV._mode='pinch';
+      const a=e.touches[0], b=e.touches[1];
+      EV._pinchD=Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+      EV._pinchM=(a.clientX+b.clientX)/2;
+      EV._pinchT0=EV.t0; EV._pinchT1=EV.t1;
+      e.preventDefault();
+    }
+  },{passive:false});
+  el.addEventListener('touchmove',e=>{
+    if(EV._mode==='pinch' && e.touches.length===2 && EV._pinchT1){
+      const a=e.touches[0], b=e.touches[1];
+      const d=Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+      const mid=(a.clientX+b.clientX)/2;
+      const rec=el.getBoundingClientRect();
+      const factor=EV._pinchD? (EV._pinchD/Math.max(8,d)) : 1;
+      const span=EV._pinchT1-EV._pinchT0;
+      const frac=Math.max(0,Math.min(1,(EV._pinchM-rec.left)/Math.max(1,rec.width)));
+      const newSpan=span*factor;
+      evSetWindow(EV._pinchT0 + (span-newSpan)*frac + (mid-EV._pinchM)/Math.max(1,rec.width)*span,
+                  EV._pinchT0 + (span-newSpan)*frac + (mid-EV._pinchM)/Math.max(1,rec.width)*span + newSpan);
+      e.preventDefault();
+    }
+  },{passive:false});
 }
+
 function scheduleDrawChart(){
   let tries=0;
   const go=()=>{
@@ -1654,16 +1965,28 @@ function drawChart(){
   const panel=document.getElementById('panel-chart');
   if(!svg||!document.getElementById('sheet').classList.contains('open'))return;
   if(panel&&panel.hidden)return;
-  const pts=evPoints();
+  bindChartRanges();
+  const view=evChartView();
+  const pts=view.pts;
   EV.pts=pts;
   const wrap=document.getElementById('evchart');
   const w=(wrap&&wrap.clientWidth)||0;
   const h=(wrap&&wrap.clientHeight)||0;
   if(w<40||h<40){scheduleDrawChart();return}
   const ev=HIST&&HIST.evidence;
-  if(!pts||pts.length<2){svg.innerHTML='';return}
-  const t0=pts[0].t,t1=pts[pts.length-1].t;
-  const mx=Math.max(100,...pts.map(p=>p.aqi||0));
+  const nodata=document.getElementById('evnodata');
+  updateChartCopy(view);
+  if(!pts||pts.length<1){
+    svg.innerHTML='';
+    if(nodata){
+      nodata.hidden=false;
+      nodata.textContent=view.start?tr('evNoData',{date:evFmtDate(view.start)}):tr('ltNoDataRange');
+    }
+    return;
+  }
+  if(nodata) nodata.hidden=true;
+  const t0=view.t0, t1=view.t1;
+  const mx=Math.max(100,...pts.map(p=>Math.max(p.aqi||0, p.max||0)));
   const ymax=Math.ceil(mx/50)*50;
   const pl=26,pb=28,pt=10,pr=12; // pr keeps the 20px highlight dot on the latest reading inside the chart
   const X=t=>pl+(t-t0)/(t1-t0)*(w-pl-pr);
@@ -1675,11 +1998,13 @@ function drawChart(){
   s+=`<defs><linearGradient id="${gid}" x1="0" y1="${Y(0)}" x2="0" y2="${Y(ymax)}" gradientUnits="userSpaceOnUse">`+STOPS.filter(x=>x[0]<=ymax+50).map(([a])=>`<stop offset="${Math.min(1,a/ymax)}" stop-color="${col(a)}"/>`).join('')+`</linearGradient></defs>`;
   const bands=[[0,50,'#00e400'],[50,100,'#ffff00'],[100,150,'#ff7e00'],[150,200,'#ff0000'],[200,300,'#8f3f97'],[300,500,'#7e0023']];
   for(const[a,b,c] of bands){if(a>=ymax)break;const y1=Y(Math.min(b,ymax)),y2=Y(a);s+=`<rect x="${pl}" y="${y1.toFixed(1)}" width="${(w-pl-2).toFixed(1)}" height="${Math.max(0,y2-y1).toFixed(1)}" fill="${c}" opacity=".09"/>`}
-  for(let t=Math.floor(t0/3600)*3600;t<t1;t+=3600){
-    const hr=ptParts(t).hour;
-    if(hr>=22||hr<6){
-      const x1=X(Math.max(t,t0)),x2=X(Math.min(t+3600,t1));
-      if(x2>x1) s+=`<rect x="${x1.toFixed(1)}" y="${pt}" width="${(x2-x1).toFixed(1)}" height="${h-pt-pb}" fill="#1e3a5f" opacity=".08"/>`;
+  if(view.mode!=='daily' && (t1-t0)<=10*86400){
+    for(let t=Math.floor(t0/3600)*3600;t<t1;t+=3600){
+      const hr=ptParts(t).hour;
+      if(hr>=22||hr<6){
+        const x1=X(Math.max(t,t0)),x2=X(Math.min(t+3600,t1));
+        if(x2>x1) s+=`<rect x="${x1.toFixed(1)}" y="${pt}" width="${(x2-x1).toFixed(1)}" height="${h-pt-pb}" fill="#1e3a5f" opacity=".08"/>`;
+      }
     }
   }
   const wind=(DATA&&DATA.wind_series)||[];
@@ -1693,27 +2018,24 @@ function drawChart(){
   }
   for(let v=50;v<ymax;v+=50)s+=`<line x1="${pl}" x2="${w-2}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5e7eb" stroke-dasharray="3 3"/>`;
   for(let v=0;v<=ymax;v+=50)s+=`<text x="${pl-5}" y="${Y(v)+3.5}" font-size="10" fill="#9ca3af" text-anchor="end">${v}</text>`;
-  const fmtH=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',hourCycle:'h23'});
-  const midnights=[];
-  for(let t=Math.ceil(t0/3600)*3600;t<=t1;t+=3600){
-    if((+fmtH.format(new Date(t*1000)))%24===0) midnights.push(t);
-  }
-  const skipAlt=w<520 && midnights.length>4;
-  midnights.forEach((t,i)=>{
-    s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${pt}" y2="${h-pb}" stroke="#e5e7eb"/>`;
-    if(skipAlt && i%2===1) return;
-    const parts=new Intl.DateTimeFormat(locName(),{timeZone:'America/Los_Angeles',weekday:'short',day:'numeric'}).formatToParts(new Date(t*1000));
-    const wd=(parts.find(x=>x.type==='weekday')||{}).value||'';
-    const day=(parts.find(x=>x.type==='day')||{}).value||'';
-    const label=(wd+' '+day).trim();
-    s+=`<text x="${X(t)+4}" y="${h-3}" font-size="10" fill="#9ca3af">${label}</text>`;
+  evXTicks(t0,t1,w,view.mode).forEach(tick=>{
+    s+=`<line x1="${X(tick.t)}" x2="${X(tick.t)}" y1="${pt}" y2="${h-pb}" stroke="#e5e7eb"/>`;
+    s+=`<text x="${X(tick.t)+4}" y="${h-3}" font-size="10" fill="#9ca3af">${tick.label}</text>`;
   });
+  if(view.mode==='daily'){
+    for(const p of pts){
+      if(p.max==null || p.aqi==null) continue;
+      const x=X(p.t), y1=Y(p.max), y2=Y(p.aqi);
+      const bw=Math.max(2, Math.min(10, (w-pl-12)/Math.max(8,pts.length)*0.7));
+      if(y2>y1) s+=`<rect x="${(x-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${(y2-y1).toFixed(1)}" fill="${col(p.max)}" opacity=".35" rx="1"/>`;
+    }
+  }
   const line=pts.map(p=>`${X(p.t).toFixed(1)},${Y(p.aqi).toFixed(1)}`).join(' ');
   s+=`<polygon points="${X(t0)},${Y(0)} ${line} ${X(t1)},${Y(0)}" fill="url(#${gid})" opacity=".28"/><polyline points="${line}" fill="none" stroke="url(#${gid})" stroke-width="2" stroke-linejoin="round"/>`;
   s+=`<line x1="${pl}" x2="${w-2}" y1="${Y(0)}" y2="${Y(0)}" stroke="#d1d5db"/>`;
   { // EPA-corrected value for the same 10-minute readings (dashed green); the solid line stays raw AQI
     const epaPts=pts.filter(p=>p.epa!=null);
-    if(epaPts.length>2) s+=`<polyline class="evepa" points="${epaPts.map(p=>X(p.t).toFixed(1)+','+Y(p.epa).toFixed(1)).join(' ')}" fill="none" stroke="#14532d" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round" opacity=".9"/>`;
+    if(epaPts.length>1) s+=`<polyline class="evepa" points="${epaPts.map(p=>X(p.t).toFixed(1)+','+Y(p.epa).toFixed(1)).join(' ')}" fill="none" stroke="#14532d" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round" opacity=".9"/>`;
   }
   if(EV.avg!=null){
     s+=`<line x1="${pl}" x2="${w-2}" y1="${Y(EV.avg)}" y2="${Y(EV.avg)}" stroke="#111827" stroke-width="1.1" stroke-dasharray="5 4" opacity=".55"/>`;
@@ -2357,9 +2679,15 @@ function peakText(){const ser=HIST&&HIST.series&&HIST.series[KEY];const el=docum
 async function load(first){
   const q='?t='+Date.now();
   try{
-    const[d,h]=await Promise.all([fetch('data.json'+q).then(r=>{if(!r.ok)throw new Error('data');return r.json()}),fetch('history.json'+q).then(r=>r.ok?r.json():null).catch(()=>null)]);
+    const[d,h,hh,hd]=await Promise.all([
+      fetch('data.json'+q).then(r=>{if(!r.ok)throw new Error('data');return r.json()}),
+      fetch('history.json'+q).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch('history_hourly.json'+q).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch('history_daily.json'+q).then(r=>r.ok?r.json():null).catch(()=>null)
+    ]);
     if(!d||!Array.isArray(d.sensors)){document.getElementById('upd').textContent='Waiting for sensor data…';return}
-    DATA=d;if(h)HIST=h;
+    DATA=d;if(h)HIST=h; if(hh)HIST_H=hh; if(hd)HIST_D=hd;
+    HIST_LONG_P=Promise.resolve(true);
     try{applyBaselineQA()}catch(e){console.warn('baseline QA',e)}
   }catch(e){document.getElementById('upd').textContent='Could not load data, retrying…';return}
   render();peakText();

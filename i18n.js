@@ -364,7 +364,7 @@
       "sfAria": "Sensor filter",
       "sfGroupSchool": "School-area",
       "sfGroupNE": "North/east comparisons",
-      "sfGroupSouth": "South-side comparisons",
+      "sfGroupSouth": "South side (indoor sensors)",
       "sfAll": "All",
       "sfNone": "None",
       "sfReset": "Reset",
@@ -378,7 +378,12 @@
       "southSensorShort": "South-side sensor {tag}",
       "cmpLine": "Comparison {letter}",
       "medianLine": "Included-sensors median",
-      "sfHint": "Turn sensors on or off to compare groups. These are sensor readings only and do not identify a cause."
+      "sfHint": "Turn sensors on or off to compare groups. These are sensor readings only and do not identify a cause.",
+      "sfNoteSouthIndoor": "Indoor sensors read filtered indoor air, so they are not directly comparable to outdoor sensors. They start off and are never used in the nearby median, alerts, or complaint checks.",
+      "sfMedianSouthIndoor": "South indoor median, shown sensors only (raw 1-hour AQI, CF=1): {n}",
+      "southIndoor": "South indoor {tag} ({km} km {dir}, #{id})",
+      "southIndoorShort": "South indoor {tag}",
+      "indoorCardNote": "Indoor sensor: reads filtered indoor air (CF=1, as on PurpleAir's map). Not directly comparable to outdoor sensors."
     },
     "zh-Hans": {
       "zoomIn": "放大",
@@ -723,7 +728,7 @@
       "sfAria": "传感器筛选",
       "sfGroupSchool": "学校附近",
       "sfGroupNE": "东北对照",
-      "sfGroupSouth": "南侧对照",
+      "sfGroupSouth": "南侧（室内传感器）",
       "sfAll": "全部",
       "sfNone": "全不选",
       "sfReset": "重置",
@@ -737,7 +742,12 @@
       "southSensorShort": "南侧传感器 {tag}",
       "cmpLine": "对照 {letter}",
       "medianLine": "已纳入传感器的中位数",
-      "sfHint": "可打开或关闭传感器以便分组比较。这些只是传感器读数，并不能说明原因。"
+      "sfHint": "可打开或关闭传感器以便分组比较。这些只是传感器读数，并不能说明原因。",
+      "sfNoteSouthIndoor": "室内传感器读取的是经过过滤的室内空气，不能直接与室外传感器比较。它们默认关闭，也不会用于附近中位数、警报或投诉检查。",
+      "sfMedianSouthIndoor": "南侧室内中位数，仅计已显示的传感器（原始 1 小时 AQI，CF=1）：{n}",
+      "southIndoor": "南侧室内 {tag}（{dir} 方向 {km} 公里，#{id}）",
+      "southIndoorShort": "南侧室内 {tag}",
+      "indoorCardNote": "室内传感器：读取经过过滤的室内空气（CF=1，与 PurpleAir 地图相同）。不能直接与室外传感器比较。"
     },
     "zh-Hant": {
       "zoomIn": "放大",
@@ -1082,7 +1092,7 @@
       "sfAria": "傳感器篩選",
       "sfGroupSchool": "學校附近",
       "sfGroupNE": "東北對照",
-      "sfGroupSouth": "南側對照",
+      "sfGroupSouth": "南側（室內傳感器）",
       "sfAll": "全部",
       "sfNone": "全不選",
       "sfReset": "重設",
@@ -1096,7 +1106,12 @@
       "southSensorShort": "南側傳感器 {tag}",
       "cmpLine": "對照 {letter}",
       "medianLine": "已納入傳感器的中位數",
-      "sfHint": "可開啟或關閉傳感器以便分組比較。這些只是傳感器讀數，並不能說明原因。"
+      "sfHint": "可開啟或關閉傳感器以便分組比較。這些只是傳感器讀數，並不能說明原因。",
+      "sfNoteSouthIndoor": "室內傳感器讀取的是經過過濾的室內空氣，不能直接與室外傳感器比較。它們預設關閉，也不會用於附近中位數、警報或投訴檢查。",
+      "sfMedianSouthIndoor": "南側室內中位數，僅計已顯示的傳感器（原始 1 小時 AQI，CF=1）：{n}",
+      "southIndoor": "南側室內 {tag}（{dir} 方向 {km} 公里，#{id}）",
+      "southIndoorShort": "南側室內 {tag}",
+      "indoorCardNote": "室內傳感器：讀取經過過濾的室內空氣（CF=1，與 PurpleAir 地圖相同）。不能直接與室外傳感器比較。"
     },
     "es": {
       "zoomIn": "Acercar",
@@ -1441,7 +1456,7 @@
       "sfAria": "Filtro de sensores",
       "sfGroupSchool": "Área escolar",
       "sfGroupNE": "Comparaciones norte/este",
-      "sfGroupSouth": "Comparaciones del lado sur",
+      "sfGroupSouth": "Lado sur (sensores de interior)",
       "sfAll": "Todos",
       "sfNone": "Ninguno",
       "sfReset": "Restablecer",
@@ -1455,7 +1470,12 @@
       "southSensorShort": "Sensor del lado sur {tag}",
       "cmpLine": "Comparación {letter}",
       "medianLine": "Mediana de los incluidos",
-      "sfHint": "Active o desactive sensores para comparar grupos. Son solo lecturas de sensores y no identifican una causa."
+      "sfHint": "Active o desactive sensores para comparar grupos. Son solo lecturas de sensores y no identifican una causa.",
+      "sfNoteSouthIndoor": "Los sensores de interior miden aire interior filtrado, por lo que no son directamente comparables con los sensores de exterior. Empiezan desactivados y nunca se usan en la mediana cercana, las alertas ni las revisiones de quejas.",
+      "sfMedianSouthIndoor": "Mediana de sensores de interior del lado sur, solo los mostrados (AQI crudo de 1 hora, CF=1): {n}",
+      "southIndoor": "Interior sur {tag} ({km} km al {dir}, #{id})",
+      "southIndoorShort": "Interior sur {tag}",
+      "indoorCardNote": "Sensor de interior: mide aire interior filtrado (CF=1, igual que en el mapa de PurpleAir). No es directamente comparable con los sensores de exterior."
     }
   };
   function t(key, vars){

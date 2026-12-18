@@ -1,0 +1,110 @@
+name: PurpleAir Watcher
+
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Ignore next_scan timer and run immediately"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watcher
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout site (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: repo
+          fetch-depth: 0
+
+      - name: Checkout watcher-state
+        uses: actions/checkout@v4
+        with:
+          ref: watcher-state
+          path: work
+          fetch-depth: 1
+
+      - name: Prepare workspace
+        run: |
+          cp repo/watcher/*.py repo/watcher/news_publishers_seed.json work/
+          ln -sfn "$GITHUB_WORKSPACE/repo" work/site
+          git -C repo config user.name "github-actions[bot]"
+          git -C repo config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C work config user.name "github-actions[bot]"
+          git -C work config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Check pace gate
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_RUN: ${{ inputs.force }}
+        run: |
+          python3 - <<'PY'
+          import os, time
+          iv_path = "work/interval_minutes"
+          ns_path = "work/next_scan"
+          iv = open(iv_path).read().strip().lower() if os.path.exists(iv_path) else "auto"
+          if iv == "off":
+              print("Paused (interval_minutes=off); exiting without API calls.")
+              open(os.environ["GITHUB_OUTPUT"], "a").write("run=false\n")
+              raise SystemExit(0)
+          force = (os.environ.get("EVENT_NAME") == "workflow_dispatch"
+                   and os.environ.get("FORCE_RUN", "true").lower() == "true")
+          now = time.time()
+          nxt = 0
+          if os.path.exists(ns_path):
+              try:
+                  nxt = int(float(open(ns_path).read().strip()))
+              except Exception:
+                  nxt = 0
+          if not force and nxt and (now + 90) < nxt:
+              rem = int(nxt - now)
+              print(f"Skipping scan: {rem}s until next_scan ({nxt}); exiting without API calls.")
+              open(os.environ["GITHUB_OUTPUT"], "a").write("run=false\n")
+          else:
+              print(f"Running scan (force={force}, now={int(now)}, next_scan={nxt}).")
+              open(os.environ["GITHUB_OUTPUT"], "a").write("run=true\n")
+          PY
+
+      - name: Run scan, pace, and publish
+        if: steps.gate.outputs.run == 'true'
+        working-directory: work
+        env:
+          PURPLEAIR_API_KEY: ${{ secrets.PURPLEAIR_API_KEY }}
+          AIRWATCH_WEBHOOK_URL: ${{ secrets.AIRWATCH_WEBHOOK_URL }}
+          AIRWATCH_WEBHOOK_KEY: ${{ secrets.AIRWATCH_WEBHOOK_KEY }}
+          SKIP_LONG_HISTORY: "1"
+          TZ: America/Los_Angeles
+        run: |
+          python3 watch.py --once
+          python3 - <<'PY'
+          import time, pace
+          nxt = pace.choose()
+          open("next_scan", "w").write(str(int(time.time() + nxt * 60)))
+          print(f"Next scan in {nxt} min")
+          PY
+          python3 publish.py
+
+      - name: Save watcher-state
+        if: always() && steps.gate.outputs.run == 'true'
+        working-directory: work
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -q -m "state $(TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M PT')"
+            git push origin HEAD:watcher-state
+          else
+            echo "No state changes to commit."
+          fi

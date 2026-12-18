@@ -1,0 +1,82 @@
+name: Long-term History Refresh
+
+on:
+  schedule:
+    - cron: "15 13 * * *"
+  workflow_dispatch:
+    inputs:
+      full_fetch:
+        description: "Run full multi-year fetch instead of incremental daily refresh"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watcher
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout site (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: repo
+          fetch-depth: 0
+
+      - name: Checkout watcher-state
+        uses: actions/checkout@v4
+        with:
+          ref: watcher-state
+          path: work
+          fetch-depth: 1
+
+      - name: Prepare workspace
+        run: |
+          cp repo/watcher/*.py repo/watcher/news_publishers_seed.json work/
+          ln -sfn "$GITHUB_WORKSPACE/repo" work/site
+          git -C repo config user.name "github-actions[bot]"
+          git -C repo config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C work config user.name "github-actions[bot]"
+          git -C work config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Run long_history
+        working-directory: work
+        env:
+          PURPLEAIR_API_KEY: ${{ secrets.PURPLEAIR_API_KEY }}
+          FULL_FETCH: ${{ inputs.full_fetch }}
+          TZ: America/Los_Angeles
+        run: |
+          if [ "$FULL_FETCH" = "true" ]; then
+            python3 long_history.py
+          else
+            python3 long_history.py --incremental
+          fi
+
+      - name: Commit longterm/*.json to main
+        working-directory: repo
+        run: |
+          git add -- longterm/*.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "longterm $(TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M PT')"
+            git push origin HEAD:main
+          else
+            echo "No longterm changes to commit."
+          fi
+
+      - name: Save watcher-state
+        if: always()
+        working-directory: work
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -q -m "state longterm $(TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M PT')"
+            git push origin HEAD:watcher-state
+          else
+            echo "No state changes to commit."
+          fi

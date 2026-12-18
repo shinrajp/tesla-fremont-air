@@ -266,5 +266,16 @@
       "publish.history": 140,
       "long_history": 60
     }
+  },
+  "2026-12-18": {
+    "est_points": 5874,
+    "calls": 20,
+    "rows": 1828,
+    "by": {
+      "watch.daily_scan": 17,
+      "watch.sensors": 187,
+      "publish.history.key": 4038,
+      "publish.history": 1632
+    }
   }
 }

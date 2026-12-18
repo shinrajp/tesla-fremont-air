@@ -1,0 +1,98 @@
+{
+  "facility": {
+    "lat": 37.4936,
+    "lon": -121.9446,
+    "name": "Tesla Fremont facility"
+  },
+  "school": {
+    "lat": 37.50026,
+    "lon": -121.94524,
+    "name": "Lila Bringhurst Elementary"
+  },
+  "sensors": [
+    {
+      "id": 322702,
+      "known": true,
+      "key": true,
+      "km_facility": 0.6,
+      "km_school": 0.21,
+      "compass": "NNW",
+      "bearing": 342,
+      "date_created": "2026-08-27",
+      "date_created_ts": 1787879686,
+      "last_seen": "2026-11-23",
+      "lat": 37.498737,
+      "lon": -121.94667
+    },
+    {
+      "id": 80679,
+      "known": true,
+      "key": false,
+      "km_facility": 2.11,
+      "km_school": 1.47,
+      "compass": "NNE",
+      "bearing": 21,
+      "date_created": "2020-10-13",
+      "date_created_ts": 1602606808,
+      "last_seen": "2026-11-23",
+      "lat": 37.511295,
+      "lon": -121.936005
+    },
+    {
+      "id": 77725,
+      "known": true,
+      "key": false,
+      "km_facility": 2.74,
+      "km_school": 2.94,
+      "compass": "E",
+      "bearing": 94,
+      "date_created": "2020-10-06",
+      "date_created_ts": 1602004641,
+      "last_seen": "2026-11-23",
+      "lat": 37.49189,
+      "lon": -121.91367
+    },
+    {
+      "id": 22471,
+      "known": true,
+      "key": false,
+      "km_facility": 2.97,
+      "km_school": 3.18,
+      "compass": "E",
+      "bearing": 96,
+      "date_created": "2018-12-13",
+      "date_created_ts": 1544761071,
+      "last_seen": "2026-11-23",
+      "lat": 37.490955,
+      "lon": -121.91113
+    },
+    {
+      "id": 145924,
+      "known": true,
+      "key": false,
+      "km_facility": 3.29,
+      "km_school": 3.35,
+      "compass": "E",
+      "bearing": 83,
+      "date_created": "2022-03-28",
+      "date_created_ts": 1648514825,
+      "last_seen": "2026-11-23",
+      "lat": 37.49703,
+      "lon": -121.90754
+    },
+    {
+      "id": 19373,
+      "known": true,
+      "key": false,
+      "km_facility": 3.4,
+      "km_school": 3.97,
+      "compass": "SE",
+      "bearing": 132,
+      "date_created": "2018-11-16",
+      "date_created_ts": 1542406976,
+      "last_seen": "2026-11-23",
+      "lat": 37.47319,
+      "lon": -121.91591
+    }
+  ]
+}

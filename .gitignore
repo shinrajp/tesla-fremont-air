@@ -1,0 +1,10 @@
+*.py
+__pycache__/
+news_publishers_seed.json
+site
+.env
+*.tmp
+post_map.png
+post_map.html
+history/_meta_private.json
+history/epa/*.zip

@@ -1299,3 +1299,4 @@
 {"src":"long_history","kind":"history","path":"sensors/77725/history","fields":"pm2.5_atm,humidity","rows":8,"est_points":34,"t":1797628016,"pt":"2026-12-18 13:06:56"}
 {"src":"long_history","kind":"history","path":"sensors/80679/history","fields":"pm2.5_atm,humidity","rows":8,"est_points":34,"t":1797628019,"pt":"2026-12-18 13:06:59"}
 {"src":"long_history","kind":"history","path":"sensors/145924/history","fields":"pm2.5_atm,humidity","rows":8,"est_points":34,"t":1797628021,"pt":"2026-12-18 13:07:01"}
+{"src":"watch.sensors.key","kind":"sensors","path":"sensors","fields":"pm2.5_10minute,pm2.5_30minute,pm2.5_60minute,pm2.5_6hour,pm2.5_24hour,pm2.5_1week,humidity","rows":1,"est_points":19,"t":1797628073,"pt":"2026-12-18 13:07:53"}

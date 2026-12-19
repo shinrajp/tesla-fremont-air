@@ -279,5 +279,15 @@
       "long_history": 204,
       "watch.sensors.key": 19
     }
+  },
+  "2026-12-19": {
+    "est_points": 403,
+    "calls": 10,
+    "rows": 79,
+    "by": {
+      "watch.sensors": 187,
+      "publish.history.key": 134,
+      "publish.history": 82
+    }
   }
 }

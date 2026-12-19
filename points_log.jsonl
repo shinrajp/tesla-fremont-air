@@ -1320,3 +1320,13 @@
 {"src":"publish.history","kind":"history","path":"sensors/80679/history","fields":"pm2.5_atm","rows":6,"est_points":14,"t":1797658587,"pt":"2026-12-18 21:36:27"}
 {"src":"publish.history","kind":"history","path":"sensors/145924/history","fields":"pm2.5_atm","rows":1,"est_points":4,"t":1797658588,"pt":"2026-12-18 21:36:28"}
 {"src":"publish.history","kind":"history","path":"sensors/145924/history","fields":"pm2.5_atm","rows":6,"est_points":14,"t":1797658588,"pt":"2026-12-18 21:36:28"}
+{"src":"watch.sensors","kind":"sensors","path":"sensors","fields":"pm2.5_10minute,pm2.5_30minute,pm2.5_60minute,pm2.5_6hour,pm2.5_24hour,pm2.5_1week,humidity","rows":13,"est_points":187,"t":1797677949,"pt":"2026-12-19 02:59:09"}
+{"src":"publish.history.key","kind":"history","path":"sensors/322702/history","fields":"pm2.5_atm,humidity","rows":33,"est_points":134,"t":1797677950,"pt":"2026-12-19 02:59:10"}
+{"src":"publish.history","kind":"history","path":"sensors/19373/history","fields":"pm2.5_atm","rows":6,"est_points":14,"t":1797677951,"pt":"2026-12-19 02:59:11"}
+{"src":"publish.history","kind":"history","path":"sensors/22471/history","fields":"pm2.5_atm","rows":1,"est_points":4,"t":1797677951,"pt":"2026-12-19 02:59:11"}
+{"src":"publish.history","kind":"history","path":"sensors/22471/history","fields":"pm2.5_atm","rows":6,"est_points":14,"t":1797677952,"pt":"2026-12-19 02:59:12"}
+{"src":"publish.history","kind":"history","path":"sensors/77725/history","fields":"pm2.5_atm","rows":1,"est_points":4,"t":1797677953,"pt":"2026-12-19 02:59:13"}
+{"src":"publish.history","kind":"history","path":"sensors/77725/history","fields":"pm2.5_atm","rows":6,"est_points":14,"t":1797677953,"pt":"2026-12-19 02:59:13"}
+{"src":"publish.history","kind":"history","path":"sensors/80679/history","fields":"pm2.5_atm","rows":6,"est_points":14,"t":1797677954,"pt":"2026-12-19 02:59:14"}
+{"src":"publish.history","kind":"history","path":"sensors/145924/history","fields":"pm2.5_atm","rows":1,"est_points":4,"t":1797677955,"pt":"2026-12-19 02:59:15"}
+{"src":"publish.history","kind":"history","path":"sensors/145924/history","fields":"pm2.5_atm","rows":6,"est_points":14,"t":1797677955,"pt":"2026-12-19 02:59:15"}

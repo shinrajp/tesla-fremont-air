@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: watcher
+  group: watcher-long-history
   cancel-in-progress: false
 
 jobs:
@@ -64,7 +64,11 @@ jobs:
           git add -- longterm/*.json
           if ! git diff --cached --quiet; then
             git commit -q -m "longterm $(TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M PT')"
-            git push origin HEAD:main
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              git fetch -q origin main
+              git rebase -q origin/main
+            done
           else
             echo "No longterm changes to commit."
           fi
@@ -76,7 +80,11 @@ jobs:
           git add -A
           if ! git diff --cached --quiet; then
             git commit -q -m "state longterm $(TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M PT')"
-            git push origin HEAD:watcher-state
+            for i in 1 2 3; do
+              if git push origin HEAD:watcher-state; then break; fi
+              git fetch -q origin watcher-state
+              git rebase -q -X ours origin/watcher-state
+            done
           else
             echo "No state changes to commit."
           fi

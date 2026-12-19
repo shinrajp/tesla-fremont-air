@@ -6,21 +6,25 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "Ignore next_scan timer and run immediately"
+        description: "Ignore next_scan timer on the first scan"
         type: boolean
         default: true
+      max_minutes:
+        description: "Shift duration in minutes (0 = single scan; scheduled runs use 330)"
+        type: string
+        default: "0"
 
 permissions:
   contents: write
 
 concurrency:
-  group: watcher
+  group: watcher-scan
   cancel-in-progress: false
 
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 345
     steps:
       - name: Checkout site (main)
         uses: actions/checkout@v4
@@ -45,41 +49,7 @@ jobs:
           git -C work config user.name "github-actions[bot]"
           git -C work config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Check pace gate
-        id: gate
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          FORCE_RUN: ${{ inputs.force }}
-        run: |
-          python3 - <<'PY'
-          import os, time
-          iv_path = "work/interval_minutes"
-          ns_path = "work/next_scan"
-          iv = open(iv_path).read().strip().lower() if os.path.exists(iv_path) else "auto"
-          if iv == "off":
-              print("Paused (interval_minutes=off); exiting without API calls.")
-              open(os.environ["GITHUB_OUTPUT"], "a").write("run=false\n")
-              raise SystemExit(0)
-          force = (os.environ.get("EVENT_NAME") == "workflow_dispatch"
-                   and os.environ.get("FORCE_RUN", "true").lower() == "true")
-          now = time.time()
-          nxt = 0
-          if os.path.exists(ns_path):
-              try:
-                  nxt = int(float(open(ns_path).read().strip()))
-              except Exception:
-                  nxt = 0
-          if not force and nxt and (now + 90) < nxt:
-              rem = int(nxt - now)
-              print(f"Skipping scan: {rem}s until next_scan ({nxt}); exiting without API calls.")
-              open(os.environ["GITHUB_OUTPUT"], "a").write("run=false\n")
-          else:
-              print(f"Running scan (force={force}, now={int(now)}, next_scan={nxt}).")
-              open(os.environ["GITHUB_OUTPUT"], "a").write("run=true\n")
-          PY
-
-      - name: Run scan, pace, and publish
-        if: steps.gate.outputs.run == 'true'
+      - name: Run adaptive watcher loop
         working-directory: work
         env:
           PURPLEAIR_API_KEY: ${{ secrets.PURPLEAIR_API_KEY }}
@@ -87,24 +57,116 @@ jobs:
           AIRWATCH_WEBHOOK_KEY: ${{ secrets.AIRWATCH_WEBHOOK_KEY }}
           SKIP_LONG_HISTORY: "1"
           TZ: America/Los_Angeles
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_RUN: ${{ inputs.force }}
+          MAX_MINUTES: ${{ inputs.max_minutes }}
         run: |
-          python3 watch.py --once
-          python3 - <<'PY'
-          import time, pace
-          nxt = pace.choose()
-          open("next_scan", "w").write(str(int(time.time() + nxt * 60)))
-          print(f"Next scan in {nxt} min")
-          PY
-          python3 publish.py
+          python3 -u - <<'PY'
+          import os, subprocess, sys, time
+          import pace
 
-      - name: Save watcher-state
-        if: always() && steps.gate.outputs.run == 'true'
-        working-directory: work
-        run: |
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -q -m "state $(TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M PT')"
-            git push origin HEAD:watcher-state
-          else
-            echo "No state changes to commit."
-          fi
+          event = os.environ.get("EVENT_NAME", "")
+          force_first = (event == "workflow_dispatch"
+                         and os.environ.get("FORCE_RUN", "true").lower() == "true")
+          if event == "schedule":
+              max_mins = 330  # 5.5 hours (safely under 6h GitHub Actions job limit)
+          else:
+              try:
+                  max_mins = max(0, min(330, int(os.environ.get("MAX_MINUTES") or "0")))
+              except ValueError:
+                  max_mins = 0
+
+          start = time.time()
+          deadline = start + max_mins * 60
+          print(f"Shift starting: event={event} max_minutes={max_mins} force_first={force_first}")
+
+          def is_paused():
+              if os.path.exists("interval_minutes"):
+                  return open("interval_minutes").read().strip().lower() == "off"
+              return False
+
+          def read_next_scan():
+              if not os.path.exists("next_scan"):
+                  return 0
+              try:
+                  return int(float(open("next_scan").read().strip()))
+              except Exception:
+                  return 0
+
+          def sync_state_pull():
+              subprocess.run(["git", "fetch", "-q", "origin", "watcher-state"], check=False)
+              subprocess.run(["git", "rebase", "-q", "origin/watcher-state"], check=False)
+
+          def save_state():
+              subprocess.run(["git", "add", "-A"], check=True)
+              if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
+                  print("No state changes to commit.")
+                  return
+              ts = time.strftime("%Y-%m-%d %H:%M PT")
+              subprocess.run(["git", "commit", "-q", "-m", f"state {ts}"], check=True)
+              for attempt in range(3):
+                  p = subprocess.run(["git", "push", "origin", "HEAD:watcher-state"], capture_output=True, text=True)
+                  if p.returncode == 0:
+                      print(f"Saved watcher-state ({ts})")
+                      return
+                  print(f"watcher-state push retry {attempt+1}: {(p.stderr or p.stdout).strip()[-200:]}")
+                  subprocess.run(["git", "fetch", "-q", "origin", "watcher-state"], check=False)
+                  r = subprocess.run(["git", "rebase", "-q", "-X", "ours", "origin/watcher-state"], capture_output=True, text=True)
+                  if r.returncode != 0:
+                      subprocess.run(["git", "rebase", "--abort"], check=False)
+                      break
+              print("WARNING: failed to push watcher-state after retries", file=sys.stderr)
+
+          scans = 0
+          while True:
+              if is_paused():
+                  print("Paused (interval_minutes=off); exiting without API calls.")
+                  break
+
+              now = time.time()
+              nxt = read_next_scan()
+              if not (scans == 0 and force_first) and nxt and (now + 15) < nxt:
+                  wait_s = nxt - now
+                  if max_mins == 0:
+                      print(f"Skipping scan: {int(wait_s)}s until next_scan ({nxt}); exiting without API calls.")
+                      break
+                  if nxt > deadline:
+                      print(f"Next scan in {int(wait_s)}s exceeds shift deadline; exiting cleanly after {scans} scan(s).")
+                      break
+                  print(f"Sleeping {int(wait_s)}s until next_scan ({time.strftime('%H:%M:%S PT', time.localtime(nxt))})...")
+                  while time.time() < nxt:
+                      if time.time() >= deadline:
+                          break
+                      time.sleep(min(30, max(1, nxt - time.time())))
+                  if time.time() >= deadline:
+                      print(f"Reached shift deadline while waiting; exiting cleanly after {scans} scan(s).")
+                      break
+                  sync_state_pull()
+                  if is_paused():
+                      print("Paused during sleep; exiting.")
+                      break
+
+              if scans > 0:
+                  sync_state_pull()
+
+              scan_ts = time.time()
+              print(f"=== Scan #{scans+1} at {time.strftime('%Y-%m-%d %H:%M:%S PT', time.localtime(scan_ts))} ===")
+              try:
+                  subprocess.run([sys.executable, "watch.py", "--once"], check=True)
+                  mins = pace.choose()
+                  nxt_ts = int(time.time() + mins * 60)
+                  open("next_scan", "w").write(str(nxt_ts))
+                  print(f"Pace chose {mins} min (next_scan={time.strftime('%H:%M:%S PT', time.localtime(nxt_ts))})")
+                  p = subprocess.run([sys.executable, "publish.py"], capture_output=True, text=True, timeout=240)
+                  if p.stdout.strip():
+                      print(p.stdout.strip()[-500:])
+                  if p.returncode != 0:
+                      print(f"publish.py exited {p.returncode}: {(p.stderr or p.stdout).strip()[-400:]}", file=sys.stderr)
+              finally:
+                  save_state()
+
+              scans += 1
+              if max_mins == 0 or time.time() >= deadline:
+                  print(f"Shift complete after {scans} scan(s).")
+                  break
+          PY

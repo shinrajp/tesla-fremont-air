@@ -25,7 +25,7 @@ date,episodes,overnight_episodes,localized_episodes,max_peak_aqi,max_peak_epa,ma
 2026-12-09,3,1,1,104,81,"Wed, Dec 9, 2026, 9:10 AM PT",74,no,Possible factors: Localized near school; short burst.,75,67,0,3,"Wed Dec 9: 3 flagged episodes (1 overnight), peak 104 at 9:10 AM, localized; wind from facility 0 of 3; max EPA-corrected 81; daily mean AQI 75 vs others' 67."
 2026-12-10,2,1,2,116,91,"Thu, Dec 10, 2026, 12:50 AM PT",64,no,Possible factors: Localized near school; short burst; overnight/early morning.,91,65,0,2,"Thu Dec 10: 2 flagged episodes (1 overnight), peak 116 at 12:50 AM, localized; wind from facility 0 of 2; max EPA-corrected 91; daily mean AQI 91 vs others' 65."
 2026-12-11,0,0,0,,,,,,,42,5,0,0,Fri Dec 11: no flagged episodes; daily mean AQI 42 vs others' 5.
-2026-12-12,0,0,0,,,,,,,12,8,0,0,Sat Dec 12: no flagged episodes; daily mean AQI 12 vs others' 8.
+2026-12-12,0,0,0,,,,,,,12,9,0,0,Sat Dec 12: no flagged episodes; daily mean AQI 12 vs others' 9.
 2026-12-13,0,0,0,,,,,,,12,5,0,0,Sun Dec 13: no flagged episodes; daily mean AQI 12 vs others' 5.
 2026-12-14,1,1,1,77,62,"Mon, Dec 14, 2026, 10:10 PM PT",19,no,"Possible factors: Localized near school; overnight/early morning, light wind.",50,31,0,1,"Mon Dec 14: 1 flagged episode (overnight), peak 77 at 10:10 PM, localized; wind from facility 0 of 1; max EPA-corrected 62; daily mean AQI 50 vs others' 31."
 2026-12-15,3,2,2,130,105,"Tue, Dec 15, 2026, 11:50 PM PT",70,yes,"Possible factors: Localized near school; short burst; overnight/early morning, light wind from the facility direction.",71,53,2,3,"Tue Dec 15: 3 flagged episodes (2 overnight), peak 130 at 11:50 PM, localized; wind from facility 2 of 3; max EPA-corrected 105; daily mean AQI 71 vs others' 53."

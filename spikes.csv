@@ -163,3 +163,4 @@ time_pt,sensor,aqi_1hr,aqi_30min,others_median_1hr,others_max_1hr,localized
 2026-12-20 11:00,school-area,87,85,56,69,yes
 2026-12-20 11:10,school-area,85,81,56,69,no
 2026-12-20 11:20,school-area,83,77,56,69,no
+2026-12-20 11:40,school-area,77,68,50,61,no

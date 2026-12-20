@@ -281,18 +281,18 @@
     }
   },
   "2026-12-19": {
-    "est_points": 3068,
-    "calls": 96,
-    "rows": 407,
+    "est_points": 3123,
+    "calls": 101,
+    "rows": 415,
     "by": {
       "watch.sensors": 1870,
-      "publish.history.key": 388,
-      "publish.history": 302,
+      "publish.history.key": 418,
+      "publish.history": 308,
       "long_history": 60,
       "evidence.env_heal": 84,
       "evidence.env": 138,
       "watch.daily_scan": 17,
-      "watch.sensors.key": 209
+      "watch.sensors.key": 228
     }
   }
 }

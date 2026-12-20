@@ -264,3 +264,5 @@ Sat Dec 19 03:40 PM PT | Several sensors elevated together (raw 1-hr AQI): Compa
 Sat Dec 19 05:50 PM PT | Short burst (flag only, no post): School-area sensor (#322702) raw 10-min AQI 102 (1-hr 93 (EPA-corrected ~80)), others median 72, localized yes. | BURST FLAG
 Sat Dec 19 06:40 PM PT | Several sensors elevated together (raw 1-hr AQI): Comparison sensor E (3.4 km SE, #19373) 86, School-area sensor (#322702) 93, Comparison sensor A (2.1 km NNE, #80679) 82
 Sat Dec 19 07:50 PM PT | School-area sensor (#322702): raw 1-hr AQI 102 (Unhealthy for Sensitive Groups; orange), 30-min 111, 6-hr 84 (EPA-corrected ~79)
+Sat Dec 19 08:20 PM PT | Localized spike: school-area sensor raw 1-hr AQI 106 at Sat Dec 19 08:20 PM PT, other sensors median 74. Complaint approval needed. | COMPLAINT REQUEST
+Sat Dec 19 08:20 PM PT | Short burst (flag only, no post): Comparison sensor E (3.4 km SE, #19373) raw 10-min AQI 104 (1-hr 94 (EPA-corrected ~77)), others median 70.5, localized yes. | BURST FLAG

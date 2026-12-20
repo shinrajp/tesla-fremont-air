@@ -272,3 +272,4 @@ Sun Dec 20 12:00 AM PT | Localized spike: school-area sensor raw 1-hr AQI 94 at 
 Sun Dec 20 12:40 AM PT | Several sensors elevated together (raw 1-hr AQI): Comparison sensor E (3.4 km SE, #19373) 78, School-area sensor (#322702) 94, Comparison sensor A (2.1 km NNE, #80679) 81
 Sun Dec 20 05:00 AM PT | Several sensors elevated together (raw 1-hr AQI): Comparison sensor E (3.4 km SE, #19373) 75, School-area sensor (#322702) 85
 Sun Dec 20 08:00 AM PT | Several sensors elevated together (raw 1-hr AQI): Comparison sensor E (3.4 km SE, #19373) 76, School-area sensor (#322702) 88
+Sun Dec 20 09:50 AM PT | Short burst (flag only, no post): School-area sensor (#322702) raw 10-min AQI 101 (1-hr 92 (EPA-corrected ~79)), others median 61, localized yes. | BURST FLAG

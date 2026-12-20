@@ -294,5 +294,13 @@
       "watch.daily_scan": 17,
       "watch.sensors.key": 627
     }
+  },
+  "2026-12-20": {
+    "est_points": 19,
+    "calls": 1,
+    "rows": 1,
+    "by": {
+      "watch.sensors.key": 19
+    }
   }
 }

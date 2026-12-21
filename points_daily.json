@@ -308,5 +308,15 @@
       "long_history": 60,
       "watch.daily_scan": 17
     }
+  },
+  "2026-12-21": {
+    "est_points": 265,
+    "calls": 7,
+    "rows": 37,
+    "by": {
+      "watch.sensors": 187,
+      "publish.history.key": 38,
+      "publish.history": 40
+    }
   }
 }

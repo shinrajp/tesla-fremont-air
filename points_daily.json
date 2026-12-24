@@ -350,12 +350,12 @@
     }
   },
   "2026-12-24": {
-    "est_points": 2029,
-    "calls": 29,
-    "rows": 221,
+    "est_points": 2250,
+    "calls": 31,
+    "rows": 242,
     "by": {
-      "watch.sensors": 1683,
-      "publish.history.key": 184,
+      "watch.sensors": 1870,
+      "publish.history.key": 218,
       "publish.history": 140,
       "evidence.env": 22
     }

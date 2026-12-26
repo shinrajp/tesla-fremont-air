@@ -377,11 +377,11 @@
     }
   },
   "2026-12-26": {
-    "est_points": 860,
-    "calls": 11,
-    "rows": 84,
+    "est_points": 1047,
+    "calls": 12,
+    "rows": 97,
     "by": {
-      "watch.sensors": 748,
+      "watch.sensors": 935,
       "publish.history.key": 72,
       "publish.history": 40
     }

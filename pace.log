@@ -614,3 +614,4 @@
 2026-12-27 05:20 | 10 min | confirm burst 1/2 (30-min AQI 70)
 2026-12-27 05:30 | 10 min | confirm burst 2/2 (30-min AQI 71)
 2026-12-27 05:40 | 20 min | elevated (30-min AQI 71); 20 min between bursts
+2026-12-27 06:00 | 30 min | medium risk: AQI 69, spike-prone hour (score 1.45)

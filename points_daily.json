@@ -405,18 +405,20 @@
     }
   },
   "2026-12-28": {
-    "est_points": 6656,
-    "calls": 105,
-    "rows": 672,
+    "est_points": 6973,
+    "calls": 114,
+    "rows": 721,
     "by": {
-      "watch.sensors": 5423,
-      "publish.history.key": 492,
-      "publish.history": 290,
+      "watch.sensors": 5610,
+      "publish.history.key": 522,
+      "publish.history": 330,
       "evidence.env": 148,
       "watch.sensors.key": 190,
       "long_history": 60,
       "watch.daily_scan": 17,
-      "evidence.env_heal": 36
+      "evidence.env_heal": 36,
+      "peaks.tail": 30,
+      "post_map.tail": 30
     }
   }
 }

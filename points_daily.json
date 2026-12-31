@@ -451,11 +451,12 @@
     }
   },
   "2026-12-31": {
-    "est_points": 19,
-    "calls": 1,
-    "rows": 1,
+    "est_points": 60,
+    "calls": 3,
+    "rows": 7,
     "by": {
-      "watch.sensors.key": 19
+      "watch.sensors.key": 38,
+      "evidence.env": 22
     }
   }
 }

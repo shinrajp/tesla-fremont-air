@@ -279,3 +279,4 @@ Mon Dec 28 09:30 PM PT | Air-quality alert near Lila Bringhurst Elementary & Inn
 Tue Dec 29 01:15 AM PT | Localized spike: school-area sensor raw 1-hr AQI 77 at Tue Dec 29 01:15 AM PT, other sensors median 3. Complaint approval needed. | COMPLAINT REQUEST
 Tue Dec 29 05:19 PM PT | Comparison sensor B (2.7 km E, #77725): sharp jump, raw 30-min AQI 90 vs 6-hr 21 (EPA-corrected ~68) | SHARP JUMP
 Tue Dec 29 05:19 PM PT | Short burst (flag only, no post): Comparison sensor B (2.7 km E, #77725) raw 10-min AQI 167 (1-hr 63 (EPA-corrected ~157)), others median 0.0, localized yes. | BURST FLAG
+Thu Dec 31 01:58 AM PT | Localized spike: school-area sensor raw 1-hr AQI 76 at Thu Dec 31 01:58 AM PT, other sensors median 0. Complaint approval needed. | COMPLAINT REQUEST

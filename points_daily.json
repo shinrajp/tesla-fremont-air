@@ -449,5 +449,13 @@
       "long_history": 60,
       "watch.daily_scan": 17
     }
+  },
+  "2026-12-31": {
+    "est_points": 19,
+    "calls": 1,
+    "rows": 1,
+    "by": {
+      "watch.sensors.key": 19
+    }
   }
 }

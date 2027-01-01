@@ -451,15 +451,15 @@
     }
   },
   "2026-12-31": {
-    "est_points": 5209,
-    "calls": 108,
-    "rows": 579,
+    "est_points": 5476,
+    "calls": 116,
+    "rows": 616,
     "by": {
       "watch.sensors.key": 152,
       "evidence.env": 224,
-      "watch.sensors": 3927,
-      "publish.history.key": 480,
-      "publish.history": 290,
+      "watch.sensors": 4114,
+      "publish.history.key": 520,
+      "publish.history": 330,
       "peaks.tail": 26,
       "post_map.tail": 26,
       "evidence.env_heal": 24,

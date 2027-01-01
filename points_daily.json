@@ -466,5 +466,14 @@
       "long_history": 60,
       "watch.daily_scan": 17
     }
+  },
+  "2027-01-01": {
+    "est_points": 209,
+    "calls": 2,
+    "rows": 18,
+    "by": {
+      "watch.sensors": 187,
+      "evidence.env": 22
+    }
   }
 }

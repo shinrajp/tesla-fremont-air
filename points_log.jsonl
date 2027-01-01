@@ -3131,3 +3131,9 @@
 {"src":"publish.history","kind":"history","path":"sensors/77725/history","fields":"pm2.5_atm","rows":3,"est_points":8,"t":1798831190,"pt":"2027-01-01 11:19:50"}
 {"src":"publish.history","kind":"history","path":"sensors/80679/history","fields":"pm2.5_atm","rows":3,"est_points":8,"t":1798831191,"pt":"2027-01-01 11:19:51"}
 {"src":"publish.history","kind":"history","path":"sensors/145924/history","fields":"pm2.5_atm","rows":3,"est_points":8,"t":1798831192,"pt":"2027-01-01 11:19:52"}
+{"src":"long_history","kind":"history","path":"sensors/322702/history","fields":"pm2.5_atm,humidity","rows":2,"est_points":10,"t":1798836804,"pt":"2027-01-01 12:53:24"}
+{"src":"long_history","kind":"history","path":"sensors/19373/history","fields":"pm2.5_atm,humidity","rows":2,"est_points":10,"t":1798836806,"pt":"2027-01-01 12:53:26"}
+{"src":"long_history","kind":"history","path":"sensors/22471/history","fields":"pm2.5_atm,humidity","rows":2,"est_points":10,"t":1798836807,"pt":"2027-01-01 12:53:27"}
+{"src":"long_history","kind":"history","path":"sensors/77725/history","fields":"pm2.5_atm,humidity","rows":2,"est_points":10,"t":1798836809,"pt":"2027-01-01 12:53:29"}
+{"src":"long_history","kind":"history","path":"sensors/80679/history","fields":"pm2.5_atm,humidity","rows":2,"est_points":10,"t":1798836811,"pt":"2027-01-01 12:53:31"}
+{"src":"long_history","kind":"history","path":"sensors/145924/history","fields":"pm2.5_atm,humidity","rows":2,"est_points":10,"t":1798836812,"pt":"2027-01-01 12:53:32"}

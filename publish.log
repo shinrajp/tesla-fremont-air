@@ -2352,3 +2352,8 @@ Aborting
 2027-01-01 07:59:46 PT fast-forwarded to origin/main
 2027-01-01 07:59:46 PT committed data Fri Jan 1, 7:59 AM PT
 2027-01-01 07:59:48 PT pushed ok: data Fri Jan 1, 7:59 AM PT
+2027-01-01 08:39:47 PT reconciling with origin/main (ahead 0, behind 1)
+2027-01-01 08:39:47 PT temporarily set data files to HEAD for rebase/merge; will restore newer local copies after
+2027-01-01 08:39:47 PT fast-forwarded to origin/main
+2027-01-01 08:39:47 PT committed data Fri Jan 1, 8:39 AM PT
+2027-01-01 08:39:48 PT pushed ok: data Fri Jan 1, 8:39 AM PT

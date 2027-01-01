@@ -468,12 +468,12 @@
     }
   },
   "2027-01-01": {
-    "est_points": 3378,
-    "calls": 65,
-    "rows": 384,
+    "est_points": 3619,
+    "calls": 67,
+    "rows": 410,
     "by": {
-      "watch.sensors": 2618,
-      "evidence.env": 232,
+      "watch.sensors": 2805,
+      "evidence.env": 286,
       "publish.history.key": 268,
       "publish.history": 200,
       "long_history": 60

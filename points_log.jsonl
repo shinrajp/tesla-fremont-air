@@ -3165,3 +3165,5 @@
 {"src":"watch.sensors","kind":"sensors","path":"sensors","fields":"pm2.5_10minute,pm2.5_30minute,pm2.5_60minute,pm2.5_6hour,pm2.5_24hour,pm2.5_1week,humidity","rows":13,"est_points":187,"t":1798857108,"pt":"2027-01-01 18:31:48"}
 {"src":"publish.history.key","kind":"history","path":"sensors/322702/history","fields":"pm2.5_atm,humidity","rows":1,"est_points":6,"t":1798857109,"pt":"2027-01-01 18:31:49"}
 {"src":"publish.history.key","kind":"history","path":"sensors/322702/history","fields":"pm2.5_atm,humidity","rows":9,"est_points":38,"t":1798857110,"pt":"2027-01-01 18:31:50"}
+{"src":"watch.daily_scan","kind":"sensors","path":"sensors","fields":"latitude,longitude","rows":6,"est_points":17,"t":1798859508,"pt":"2027-01-01 19:11:48"}
+{"src":"watch.sensors","kind":"sensors","path":"sensors","fields":"pm2.5_10minute,pm2.5_30minute,pm2.5_60minute,pm2.5_6hour,pm2.5_24hour,pm2.5_1week,humidity","rows":13,"est_points":187,"t":1798859508,"pt":"2027-01-01 19:11:48"}
